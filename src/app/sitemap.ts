@@ -12,6 +12,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...SERVICES.map((s) => ({ url: abs(`/services/${s.slug}`) })),
     ...EVENTS.map((e) => ({ url: abs(`/events/${e.slug}`) })),
     ...getStories().map((s) => ({ url: abs(`/blog/${s.slug}`), lastModified: s.date })),
-    { url: abs("/credits") },
   ];
 }

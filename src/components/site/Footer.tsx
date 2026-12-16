@@ -76,7 +76,6 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
           <img src="/brand/seal.svg" alt="OCRSS seal: three figures under an arch, ringed by laurel" width={88} height={88} loading="lazy" />
           <div className="small soft">
             <p>© {new Date().getFullYear()} {ORG_NAME}. BC society {INCORPORATION_NO}.</p>
-            <p><Link href="/credits" className="text-link inline-block font-normal">Photo credits</Link></p>
           </div>
         </div>
       </div>

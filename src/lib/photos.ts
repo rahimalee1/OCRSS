@@ -1,4 +1,5 @@
-// Photos in /public/photos, each saved at several widths. credit: null means a photo supplied by OCRSS.
+// Photos in /public/photos, each saved at several widths. credit is a record for us and is not
+// shown on the site: null means a photo supplied by OCRSS, the rest are from Unsplash.
 export interface LocalPhoto { w: number; h: number; widths: number[]; alt: string; focus: string; credit: string | null }
 
 export const PHOTOS: Record<string, LocalPhoto> = {
