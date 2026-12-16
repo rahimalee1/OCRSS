@@ -21,6 +21,10 @@ export const PHOTOS: Record<string, LocalPhoto> = {
   harbour: {"w":1800,"h":1202,"widths":[480,640,800,1200,1800],"alt":"The Vancouver skyline across False Creek","focus":"50% 60%","credit":"Luke Lawreszuk"},
   table: {"w":1800,"h":2397,"widths":[480,800,1200,1800],"alt":"A group gathered around a table in a park","focus":"50% 75%","credit":"Clara Dickieson"},
   portrait: {"w":1800,"h":2700,"widths":[480,640,800,1200,1800],"alt":"A young woman looking up and smiling","focus":"50% 30%","credit":"Gift Habeshaw"},
+  blossom: {"w":1800,"h":2400,"widths":[480,640,800,1200,1800],"alt":"A cherry tree in bloom on the lawn of a house","focus":"60% 45%","credit":"Nataliia Kvitovska"},
+  homes: {"w":1800,"h":1200,"widths":[480,640,800,1200,1800],"alt":"Family homes with a city skyline and snowy mountains behind them","focus":"55% 60%","credit":"Herman Mahal"},
+  serving: {"w":1800,"h":1200,"widths":[480,640,800,1200,1800],"alt":"Hands setting out baked food on a long shared table","focus":"60% 60%","credit":"Dahlia E. Akhaine"},
+  workshop: {"w":1800,"h":1200,"widths":[480,640,800,1200,1800],"alt":"A younger and an older woman laughing together over a table of paints","focus":"55% 50%","credit":"Centre for Ageing Better"},
   talk: {"w":1800,"h":1200,"widths":[480,640,800,1200,1800],"alt":"Neighbours talking around an outdoor table","focus":"45% 55%","credit":"AllGo"},
 };
 

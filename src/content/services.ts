@@ -2,6 +2,8 @@ export interface Service {
   slug: string;
   title: string;
   photo: string;
+  /** The story that goes with this service, shown at the end of its page. */
+  guide: string;
   /** One line for lists. */
   short: string;
   intro: string;
@@ -12,8 +14,9 @@ export interface Service {
 export const SERVICES: Service[] = [
   {
     slug: "housing-support",
+    guide: "blog_1",
     title: "Housing support",
-    photo: "study",
+    photo: "blossom",
     short: "Finding a safe, affordable home and understanding the lease.",
     intro: "We help newcomer families find a safe, affordable home as they begin their lives in Canada.",
     detail: [
@@ -29,6 +32,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "orientation-for-newcomers",
+    guide: "blog_2",
     title: "Orientation for newcomers",
     photo: "guidance",
     short: "Health care, school, banking, transit: how daily life here works.",
@@ -46,6 +50,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "language-support",
+    guide: "blog_3",
     title: "Language support",
     photo: "language",
     short: "Interpretation, translation and a way into English classes.",
@@ -63,8 +68,9 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "cultural-lifestyle-support",
+    guide: "blog_7",
     title: "Cultural lifestyle support",
-    photo: "talk",
+    photo: "study",
     short: "Settling into a new culture without leaving your own behind.",
     intro: "Settling in does not mean leaving yourself behind. We help people do both.",
     detail: [
@@ -80,6 +86,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "traditional-cultural-activities",
+    guide: "blog_4",
     title: "Oromo culture and gatherings",
     photo: "pair",
     short: "Music, food, dance and Oromo language classes for the next generation.",
@@ -97,6 +104,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "sponsorship-programs",
+    guide: "blog_8",
     title: "Sponsorship programs",
     photo: "picnic",
     short: "Guidance for groups who want to sponsor a refugee family.",
@@ -114,8 +122,9 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "fundraising-programs",
+    guide: "blog_6",
     title: "Fundraising programs",
-    photo: "jebena",
+    photo: "serving",
     short: "Campaigns, grants and partners that keep the programs running.",
     intro: "The programs on this site run because people and partners choose to support them.",
     detail: [
@@ -132,7 +141,7 @@ export const SERVICES: Service[] = [
 ];
 
 /** The society's purposes, summarized from its constitution. */
-export const PURPOSES: [title: string, text: string][] = [
+const PURPOSES: [title: string, text: string][] = [
   ["Settlement and housing", "Social, educational, employment and settlement services, including housing support, for refugees and immigrants of every background."],
   ["Language and information", "Interpretation, translation, information, referrals and Canadian life skills."],
   ["Newcomer orientation", "Sessions on Canadian culture, rights, responsibilities, health care, education and daily life."],
@@ -146,6 +155,16 @@ export const PURPOSES: [title: string, text: string][] = [
   ["Community well-being", "Activities for newcomers, youth, seniors and anyone who might otherwise be left out."],
   ["Sponsorship and resettlement", "Connecting refugees with sponsors, and coordinating the groups who welcome them."],
 ];
+
+/** The twelve purposes under four plain headings. Every purpose appears once. */
+export const PROMISES = (
+  [
+    ["Settling in", "Settlement and housing", "Newcomer orientation", "Sponsorship and resettlement"],
+    ["Learning", "Language and information", "Education", "Youth and families"],
+    ["Belonging", "Cultural understanding", "Community network", "Active participation"],
+    ["Looking after each other", "Relief of poverty", "Community well-being", "Fundraising and partnerships"],
+  ] as const
+).map(([theme, ...titles]) => ({ theme, items: titles.map((t) => PURPOSES.find(([title]) => title === t)!) }));
 
 export const FACTS: [number: string, label: string][] = [
   ["50+", "volunteers"],

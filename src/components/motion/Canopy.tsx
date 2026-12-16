@@ -15,7 +15,9 @@ type Bough = [x0: number, y0: number, cx: number, cy: number, x1: number, y1: nu
  * Each bough is a curve from where it enters to its tip. Numbers are fractions of the canvas;
  * in the phone and wide layouts, heights are fractions of the photo arch, so branches stay above faces.
  */
-const LAYOUTS: Record<"hero" | "heroPhone" | "page" | "pagePhone" | "wide" | "left", Bough[]> = {
+type Variant = "hero" | "page" | "wide" | "centre" | "masthead";
+
+const LAYOUTS: Record<Variant | "heroPhone" | "pagePhone" | "left", Bough[]> = {
   hero: [
     [1.04, -0.06, 0.86, 0.1, 0.6, 0.045, 15],
     [1.03, 0.02, 0.95, 0.13, 0.82, 0.07, 10],
@@ -37,7 +39,18 @@ const LAYOUTS: Record<"hero" | "heroPhone" | "page" | "pagePhone" | "wide" | "le
   left: [
     [1.04, -0.16, 0.92, 0.02, 0.72, -0.05, 11],
     [1.06, -0.08, 1.03, 0.03, 0.97, 0.06, 4],
-    [0.82, -0.16, 0.72, -0.02, 0.6, 0.01, 6],
+    [0.84, -0.16, 0.76, -0.03, 0.67, 0.0, 6],
+  ],
+  // One arch in the middle: a long branch from each side meets above it.
+  centre: [
+    [1.04, -0.12, 0.84, 0.1, 0.57, -0.01, 15],
+    [1.05, 0.04, 1.0, 0.22, 0.978, 0.36, 7],
+    [-0.04, -0.14, 0.14, 0.05, 0.4, -0.05, 12],
+  ],
+  // A headline runs the full width, so the branch keeps to the top edge.
+  masthead: [
+    [1.04, -0.1, 0.88, 0.04, 0.6, -0.06, 13],
+    [1.05, 0.02, 1.005, 0.2, 0.985, 0.34, 6],
   ],
   wide: [
     [1.04, -0.02, 0.86, 0.16, 0.62, 0.02, 14],
@@ -58,6 +71,8 @@ interface Leaf {
   order: number; depth: number;
   px: number; py: number; pr: number;
 }
+/** A leaf that has let go of its branch. */
+interface Loose { x: number; y: number; a: number; len: number; c: number; born: number; fall: number; phase: number }
 interface Twig { pts: [number, number][]; w: number; order: number; depth: number }
 
 function rng(seed: number) {
@@ -67,14 +82,15 @@ function rng(seed: number) {
   };
 }
 
-function build(layout: Bough[], w: number, h: number, scale: number, top?: number) {
+/** top: where a photo arch starts, when branches hang around one. drop: moves everything down. */
+function build(layout: Bough[], w: number, h: number, scale: number, top?: number, drop = 0) {
   const r = rng(11);
   const leaves: Leaf[] = [];
   const twigs: Twig[] = [];
   for (const [x0, y0, cx, cy, x1, y1, n] of layout) {
     const at = (t: number): [number, number] => {
       const u = 1 - t;
-      return [(u * u * x0 + 2 * u * t * cx + t * t * x1) * w, (top ?? 0) + (u * u * y0 + 2 * u * t * cy + t * t * y1) * h];
+      return [(u * u * x0 + 2 * u * t * cx + t * t * x1) * w, (top ?? drop) + (u * u * y0 + 2 * u * t * cy + t * t * y1) * h];
     };
     const main: [number, number][] = [];
     for (let i = 0; i <= 16; i++) main.push(at(i / 16));
@@ -144,7 +160,7 @@ function sprites(size: number) {
 
 const ease = (v: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, v)), 3);
 
-export default function Canopy({ variant = "page", flip = false, bare = false }: { variant?: "hero" | "page" | "wide"; flip?: boolean; bare?: boolean }) {
+export default function Canopy({ variant = "page", flip = false, bare = false }: { variant?: Variant; flip?: boolean; bare?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -163,6 +179,38 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
     let lastY = window.scrollY;
     let scene: ReturnType<typeof build> = { leaves: [], twigs: [] };
     let art: HTMLCanvasElement[] = [];
+    let loose: Loose[] = [];
+    let nextDrop = 1.2;
+
+    /** Now and then a leaf lets go, and more do while the page is scrolled. */
+    function shed(t: number) {
+      const phone = w < 1024;
+      if (t < nextDrop || loose.length >= (phone ? 7 : 22) || !scene.leaves.length) return;
+      nextDrop = t + ((phone ? 1.5 : 0.5) * (0.5 + Math.random())) / (1 + gust * 3);
+      const from = scene.leaves[Math.floor(Math.random() * scene.leaves.length)];
+      if (from.x < 0 || from.x > w || from.y < 0) return;
+      loose.push({ x: from.x, y: from.y, a: from.a, len: from.len * 0.85, c: from.c, born: t, fall: 34 + Math.random() * 34, phase: Math.random() * 6 });
+    }
+
+    function drawLoose(t: number) {
+      loose = loose.filter((leaf) => {
+        const age = t - leaf.born;
+        const y = leaf.y + leaf.fall * age + 6 * Math.sin(age * 2.2 + leaf.phase);
+        const fade = Math.min(1, (h - y) / 90, Math.max(0, 1 - (age - 11) / 2));
+        if (fade <= 0) return false;
+        const x = leaf.x - age * 9 + Math.sin(age * 1.35 + leaf.phase) * 34;
+        const angle = leaf.a + Math.sin(age * 1.35 + leaf.phase) * 0.9 + age * 0.25;
+        // Turning on its long side as it falls: the leaf narrows and opens again.
+        const turn = 0.35 + 0.65 * Math.abs(Math.cos(age * 1.7 + leaf.phase));
+        const cos = Math.cos(angle) * dpr;
+        const sin = Math.sin(angle) * dpr;
+        ctx!.globalAlpha = fade;
+        ctx!.setTransform(cos, sin, -sin * turn, cos * turn, x * dpr, y * dpr);
+        ctx!.drawImage(art[leaf.c], 0, -leaf.len * 0.22, leaf.len, leaf.len * 0.46);
+        return true;
+      });
+      ctx!.globalAlpha = 1;
+    }
     const pointer = { x: -9999, y: -9999 };
 
     const sway = (x: number, y: number, depth: number, t: number): [number, number] => {
@@ -230,6 +278,8 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       const t = (now - start) / 1000;
       gust *= 0.965;
       draw(t, Math.min(1, t / 1.5));
+      if (!bare) shed(t);
+      drawLoose(t);
       if (visible && !document.hidden && !still.matches) raf = requestAnimationFrame(frame);
     }
     const play = () => {
@@ -248,13 +298,15 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       canvas!.height = h * dpr;
       const scale = phone ? Math.max(0.62, Math.min(0.95, w / 560)) : Math.max(0.85, Math.min(1.5, w / 1300));
       const parent = canvas!.parentElement;
+      // These sections run up behind the header, so the branches hang from the top of the screen.
+      const nav = parent?.classList.contains("under-nav") ? (document.querySelector<HTMLElement>(".site-header")?.offsetHeight ?? 0) : 0;
       const arch = (phone || variant === "wide") &&
         (parent?.querySelector("[data-anchor]") ?? parent?.querySelector(".arch"))?.getBoundingClientRect();
-      const key = variant === "wide" ? (phone ? "pagePhone" : "wide") : flip && !phone ? "left" : phone ? (`${variant}Phone` as const) : variant;
+      const key = phone ? (variant === "hero" ? "heroPhone" : "pagePhone") : flip ? "left" : variant;
       const layout = flip
         ? LAYOUTS[key].map(([x0, y0, cx, cy, x1, y1, n]): Bough => [1 - x0, y0, 1 - cx, cy, 1 - x1, y1, n])
         : LAYOUTS[key];
-      scene = arch ? build(layout, w, arch.height, scale, arch.top - box.top) : build(layout, w, h, scale);
+      scene = arch ? build(layout, w, arch.height, scale, arch.top - box.top) : build(layout, w, Math.min(h, window.innerHeight * 1.1) - nav, scale, undefined, nav * 0.5);
       // The 404 page: the branch is there, most of its leaves are not.
       if (bare) scene.leaves = scene.leaves.filter((_, i) => i % 11 === 0);
       art = sprites(52 * scale * dpr);

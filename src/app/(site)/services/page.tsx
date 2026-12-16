@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteImages } from "@/app/lib/site-images";
 import Canopy from "@/components/motion/Canopy";
+import Words from "@/components/motion/Words";
 import Photo from "@/components/ui/Photo";
 import SheetButton from "@/components/ui/SheetButton";
 import { SERVICES } from "@/content/services";
@@ -25,18 +26,18 @@ export default async function ServicesPage() {
   const images = await getSiteImages();
   return (
     <main>
-      <section className="relative overflow-clip">
+      <section className="under-nav pad-nav relative overflow-clip">
         <div className="wrap grid items-end gap-x-[clamp(2rem,4vw,4rem)] gap-y-16 pt-8 lg:min-h-[min(calc(100svh-var(--nav-h)),56rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:pt-16">
           <div className="relative z-3 lg:pb-[clamp(3rem,6vw,6rem)]">
-            <h1 className="display d1 text-[clamp(3.2rem,8vw,8.4rem)]">Tell us where you are. We start there.</h1>
+            <h1 className="display d1 text-[clamp(3.2rem,8vw,8.4rem)]"><Words as="rise" text="Tell us where you are. We start there." /></h1>
             <p className="lead mt-6 max-w-[42ch]">Our services are for Oromo refugees and immigrants, and for newcomers of every background in British Columbia.</p>
             <Link href="/contact" className="btn btn-solid mt-8">Ask for help</Link>
           </div>
           {/* Three arches standing on one ground line, the society's own banner in the middle. */}
           <div className="grid h-[min(105vw,34rem)] grid-cols-[1fr_1.35fr_1fr] items-end gap-3 sm:gap-5 lg:h-[min(76svh,44rem)]">
-            <div className="arch h-[62%]"><Photo src="coffee" priority sizes="(min-width: 1024px) 26vw, 40vw" focus="66% 50%" /></div>
-            <div className="arch h-full" data-anchor><Photo src={images.servicesBanner} alt={images.servicesBanner.startsWith("http") ? "OCRSS services" : undefined} priority sizes="(min-width: 1024px) 40vw, 62vw" /></div>
-            <div className="arch h-[74%]"><Photo src="table" priority sizes="(min-width: 1024px) 16vw, 28vw" /></div>
+            <div className="arch settle h-[62%] [--s:0.12s]"><Photo src="coffee" priority sizes="(min-width: 1024px) 26vw, 40vw" focus="66% 50%" /></div>
+            <div className="arch settle h-full" data-anchor><Photo src={images.servicesBanner} alt={images.servicesBanner.startsWith("http") ? "OCRSS services" : undefined} priority sizes="(min-width: 1024px) 40vw, 62vw" /></div>
+            <div className="arch settle h-[74%] [--s:0.24s]"><Photo src="table" priority sizes="(min-width: 1024px) 16vw, 28vw" /></div>
           </div>
         </div>
         <Canopy variant="page" />

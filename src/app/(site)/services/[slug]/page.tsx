@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import LeafList from "@/components/sections/LeafList";
 import PageHero from "@/components/sections/PageHero";
+import StoryLink from "@/components/sections/StoryLink";
 import Crumbs from "@/components/ui/Crumbs";
 import Icon from "@/components/ui/Icon";
 import JsonLd from "@/components/ui/JsonLd";
 import SheetButton from "@/components/ui/SheetButton";
 import { SERVICES } from "@/content/services";
 import { SITE_URL, pageMeta } from "@/lib/site";
+import { getStories } from "@/utils/markdown";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -28,6 +30,7 @@ export default async function ServicePage({ params }: Props) {
   if (index < 0) notFound();
   const service = SERVICES[index];
   const next = SERVICES[(index + 1) % SERVICES.length];
+  const guide = getStories().find((s) => s.slug === service.guide);
   const raising = slug === "fundraising-programs";
 
   return (
@@ -66,8 +69,17 @@ export default async function ServicePage({ params }: Props) {
         </div>
       </section>
 
-      <nav className="wrap pb-[clamp(2rem,5vw,5rem)]" aria-label="More services">
-        <Link href={`/services/${next.slug}`} className="group flex flex-wrap items-end justify-between gap-6 border-t border-line pt-8">
+      {guide && (
+        <section className="bg-ground-2" aria-labelledby="guide">
+          <div className="wrap py-[clamp(3.5rem,7vw,7rem)]">
+            <h2 id="guide" className="soft lead mb-6">Read more about this</h2>
+            <StoryLink story={guide} size="feature" flip />
+          </div>
+        </section>
+      )}
+
+      <nav className="wrap pt-[clamp(3rem,5vw,5rem)] pb-[clamp(2rem,5vw,5rem)]" aria-label="More services">
+        <Link href={`/services/${next.slug}`} className="group flex flex-wrap items-end justify-between gap-6 ">
           <span>
             <span className="soft block">Next service</span>
             <span className="display d2 mt-1 block"><span className="arc">{next.title}</span></span>

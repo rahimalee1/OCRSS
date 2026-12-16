@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import PageHero from "@/components/sections/PageHero";
+import Canopy from "@/components/motion/Canopy";
+import Words from "@/components/motion/Words";
 import StoryLink from "@/components/sections/StoryLink";
 import { pageMeta } from "@/lib/site";
 import { getStories } from "@/utils/markdown";
@@ -10,25 +11,33 @@ export const metadata: Metadata = pageMeta({
   path: "/blog",
 });
 
+/** Two wide and five tall windows on a shifting baseline, so the page never settles into a card grid. */
+const PLACES: [string, "wide" | "tall"][] = [
+  ["md:col-span-7", "wide"], ["md:col-span-5 md:mt-28", "tall"],
+  ["md:col-span-4", "tall"], ["md:col-span-4 md:mt-20", "tall"], ["md:col-span-4 md:mt-8", "tall"],
+  ["md:col-span-5", "tall"], ["md:col-span-7 md:mt-32", "wide"],
+];
+
 export default function BlogPage() {
   const [lead, ...rest] = getStories();
   return (
     <main>
-      <PageHero
-        title="Stories and guides"
-        lead="Plain guides to settling in British Columbia, and news from the Oromo community here."
-        photo="portrait"
-      />
-      <section className="wrap sect" aria-label="All stories">
-        <div className="grid gap-x-[clamp(2rem,6vw,6rem)] gap-y-14 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-          <StoryLink story={lead} size="lead" heading="h2" />
-          <div className="grid content-between gap-10">
-            {rest.slice(0, 3).map((s) => <StoryLink key={s.slug} story={s} heading="h2" />)}
+      {/* A front page: the masthead runs the full width and the lead story follows straight after. */}
+      <section className="under-nav pad-nav relative overflow-clip">
+        <div className="wrap pt-10 lg:pt-14">
+          <div className="relative z-3">
+            <h1 className="display d1 text-[clamp(3.6rem,12.6vw,12.4rem)] lg:whitespace-nowrap"><Words as="rise" text="Stories and guides" /></h1>
+            <p className="lead mt-5 max-w-[46ch]">Plain guides to settling in British Columbia, and news from the Oromo community here.</p>
           </div>
+          <div className="mt-[clamp(3.5rem,5vw,5rem)]"><StoryLink story={lead} size="feature" heading="h2" priority /></div>
         </div>
-        <div className="mt-[clamp(3.5rem,7vw,7rem)] grid gap-x-[clamp(2rem,6vw,6rem)] gap-y-14 border-t border-line pt-[clamp(2.5rem,5vw,5rem)] md:grid-cols-2">
-          {rest.slice(3).map((s) => <StoryLink key={s.slug} story={s} heading="h2" />)}
-        </div>
+        <Canopy variant="masthead" />
+      </section>
+      <section className="wrap sect grid gap-x-[clamp(1.5rem,4vw,4rem)] gap-y-14 md:grid-cols-12 md:gap-y-24" aria-label="More stories">
+        {rest.map((s, i) => {
+          const [place, shape] = PLACES[i % PLACES.length];
+          return <div key={s.slug} className={place}><StoryLink story={s} size="card" shape={shape} heading="h2" /></div>;
+        })}
       </section>
     </main>
   );

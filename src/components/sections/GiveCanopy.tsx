@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSheet } from "@/app/context/donationContext";
 import { LEAF_PATH } from "@/components/brand/leaf";
 import { MARK_DARK, MARK_LIGHT } from "@/components/brand/paths";
+import { leafBurst } from "@/components/motion/leafBurst";
 import Photo from "@/components/ui/Photo";
 
 const AMOUNTS = ["10", "50", "100"];
@@ -59,7 +60,22 @@ export default function GiveCanopy({ photo }: { photo: string }) {
   const [custom, setCustom] = useState("");
   const leaves = useMemo(arches, []);
   const amount = choice === "other" ? custom : choice;
-  const shown = leavesFor(Number(amount));
+  // The tree is bare until the visitor reaches it, then grows to the chosen amount.
+  const [reached, setReached] = useState(true);
+  const drawing = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const el = drawing.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || el.getBoundingClientRect().top < innerHeight) return;
+    setReached(false);
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setReached(true);
+      io.disconnect();
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const shown = reached ? leavesFor(Number(amount)) : 0;
 
   return (
     <section className="on-shade relative isolate overflow-clip bg-shade" aria-labelledby="give-title">
@@ -80,7 +96,10 @@ export default function GiveCanopy({ photo }: { photo: string }) {
             <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-3">
               {[...AMOUNTS, "other"].map((v) => (
                 <label key={v} className="amount relative">
-                  <input type="radio" name="canopy-amount" value={v} checked={choice === v} onChange={() => setChoice(v)} className="sr-only" />
+                  <input type="radio" name="canopy-amount" value={v} checked={choice === v} onChange={(e) => {
+                    setChoice(v);
+                    leafBurst(e.currentTarget.closest("label")!, v === "100" ? 22 : 12);
+                  }} className="sr-only" />
                   <span className="display d4">{v === "other" ? "Other" : `$${v}`}</span>
                 </label>
               ))}
@@ -99,7 +118,7 @@ export default function GiveCanopy({ photo }: { photo: string }) {
             <p className="small soft max-w-[30ch]">Payment is handled by Stripe. We never see your card.</p>
           </div>
         </div>
-        <svg viewBox="-70 90 940 500" className="h-auto w-full max-lg:row-start-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mr-[4%] lg:w-[104%] lg:self-center" aria-hidden="true">
+        <svg ref={drawing} viewBox="-70 90 940 500" className="h-auto w-full max-lg:row-start-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mr-[4%] lg:w-[104%] lg:self-center" aria-hidden="true">
           <g fill="none" stroke="#f1f6e8" strokeOpacity="0.16" strokeWidth="2">
             {RINGS.map(([r]) => (
               <path key={r} d={`M${CX - r} ${CY}A${r} ${r * 0.98} 0 0 1 ${CX + r} ${CY}`} />
@@ -112,8 +131,9 @@ export default function GiveCanopy({ photo }: { photo: string }) {
           ))}
           {/* The three figures from the logo, standing at the foot of the arch. */}
           <g transform="translate(400 572) scale(0.98) translate(-646 -440)">
-            <path d={MARK_LIGHT} fill="#a9d46a" fillRule="evenodd" />
-            <path d={MARK_DARK} fill="#f1f6e8" fillRule="evenodd" />
+            {/* A new key restarts the cheer each time the amount changes. */}
+            <path key={`l${choice}`} className="cheer [--s:0.12s]" d={MARK_LIGHT} fill="#a9d46a" fillRule="evenodd" />
+            <path key={`d${choice}`} className="cheer" d={MARK_DARK} fill="#f1f6e8" fillRule="evenodd" />
           </g>
         </svg>
       </div>

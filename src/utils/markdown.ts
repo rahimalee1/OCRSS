@@ -13,6 +13,8 @@ export interface Story {
   date: string;
   photo: string;
   author: string;
+  /** What it is about, in a word or two. */
+  topic: string;
 }
 
 function read(slug: string) {
@@ -25,6 +27,7 @@ function read(slug: string) {
     date: data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date),
     photo: data.photo,
     author: data.author ?? "OCRSS Team",
+    topic: data.topic ?? "Story",
   };
   return { story, content };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WelcomeArc from "@/components/motion/WelcomeArc";
 import Icon from "@/components/ui/Icon";
 import SheetButton from "@/components/ui/SheetButton";
 import NewsletterForm from "@/components/forms/NewsletterForm";
@@ -18,6 +19,7 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
   const out = { target: "_blank", rel: "noopener noreferrer", className: "text-link inline-block font-normal" };
   return (
     <footer className="site-footer on-shade">
+      <WelcomeArc />
       <div className="wrap">
         <div className="mx-auto max-w-5xl text-center">
           <p className="display d2">There is room in the shade.</p>

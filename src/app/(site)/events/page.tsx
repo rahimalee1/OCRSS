@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteImages } from "@/app/lib/site-images";
 import Canopy from "@/components/motion/Canopy";
+import Words from "@/components/motion/Words";
 import Icon from "@/components/ui/Icon";
 import Photo from "@/components/ui/Photo";
 import { currentEvents, pastEvents } from "@/content/events";
@@ -18,23 +19,23 @@ export default async function EventsPage() {
   return (
     <main>
       {/* Half shade, half park: the one opening where the photo runs off the page. */}
-      <section className="on-shade relative grid overflow-clip bg-shade lg:min-h-[min(calc(100svh-var(--nav-h)),54rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="relative z-3 flex flex-col justify-end gap-y-6 px-[clamp(1.25rem,4.6vw,4.5rem)] pt-[clamp(3rem,7vw,7rem)] pb-[clamp(2.5rem,5vw,5rem)] 2xl:pl-[max(4.5rem,calc((100vw-94rem)/2+4.5rem))]">
-          <h1 className="display d1 text-[clamp(3.6rem,10vw,10.5rem)]">Come as you are</h1>
+      <section className="under-nav on-shade relative grid overflow-clip bg-shade lg:min-h-[min(100svh,58rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="relative z-3 flex flex-col justify-end gap-y-6 px-[clamp(1.25rem,4.6vw,4.5rem)] pt-[calc(var(--nav-h)+clamp(3rem,7vw,7rem))] pb-[clamp(2.5rem,5vw,5rem)] 2xl:pl-[max(4.5rem,calc((100vw-94rem)/2+4.5rem))]">
+          <h1 className="display d1 text-[clamp(3.6rem,10vw,10.5rem)]"><Words as="rise" text="Come as you are" /></h1>
           <p className="lead max-w-[44ch]">Gatherings, classes and training we share with our community. Most are hosted by partner organizations, who are named on each one.</p>
         </div>
         <div className="relative h-[min(105vw,36rem)] lg:h-auto" data-anchor>
-          <div className="lg:absolute lg:inset-0 h-full">
+          <div className="settle lg:absolute lg:inset-0 h-full overflow-hidden">
             <Photo src={images.eventsBanner} alt={images.eventsBanner.startsWith("http") ? "An OCRSS community event" : undefined} priority sizes="(min-width: 1024px) 47vw, 62vw" />
           </div>
         </div>
         <Canopy variant="page" flip />
       </section>
 
-      <section className="wrap sect pb-0" aria-labelledby="now">
+      <section className="wrap pt-[clamp(3.5rem,6vw,5.5rem)]" aria-labelledby="now">
         <h2 id="now" className="display d3">On now</h2>
         {currentEvents().map((e) => (
-          <Link key={e.slug} href={`/events/${e.slug}`} className="mt-6 block border-y border-line py-[clamp(1.5rem,3vw,3rem)]">
+          <Link key={e.slug} href={`/events/${e.slug}`} className="flood mt-6 block border-y border-line py-[clamp(1.5rem,3vw,3rem)]">
             <span className="display d1 block text-forest"><span className="arc !block w-fit max-w-full">{e.when}</span></span>
             <span className="mt-6 grid gap-x-10 gap-y-3 md:grid-cols-[1fr_1.2fr_1.6fr]">
               <span className="display d4">{e.title}, {e.time}</span>
@@ -48,7 +49,7 @@ export default async function EventsPage() {
         </p>
       </section>
 
-      <section className="wrap sect" aria-labelledby="past">
+      <section className="wrap pt-[clamp(3.5rem,6vw,5.5rem)] pb-[clamp(3.5rem,7vw,7rem)]" aria-labelledby="past">
         <h2 id="past" className="display d3 mb-6">Past sessions</h2>
         <ul className="border-t border-line">
           {pastEvents().map((e) => (

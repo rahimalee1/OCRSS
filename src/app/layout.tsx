@@ -15,7 +15,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import { ORG_DESCRIPTION, ORG_NAME, ORG_SHORT, SITE_URL } from "@/lib/site";
 import { FACEBOOK_URL, LINKEDIN_URL, X_URL } from "@/lib/social-links";
 
-const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-bricolage" });
+const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-bricolage", adjustFontFallback: false });
 const text = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-hanken" });
 
 /** Pages are static and refresh every five minutes, or at once when the admin saves something. */

@@ -23,16 +23,16 @@ export const SITE_IMAGES_TAG = "site-images";
 
 const DEFAULT_SITE_IMAGES: SiteImagesConfig = {
   logo: "/brand/mark.svg",
-  homeHero: "/photos/sisters-1200.webp",
+  homeHero: "/photos/gathering-1200.webp",
   donateBanner: "/photos/oak-1200.webp",
   aboutBanner: "/photos/gathering-1200.webp",
   aboutUs: "/photos/seated-1200.webp",
   aboutCtaBg: "/photos/canopy-1200.webp",
-  servicesBanner: "/photos/reading-1200.webp",
+  servicesBanner: "/photos/portrait-1200.webp",
   contactBanner: "/photos/city-1200.webp",
   contactFormImage: "/photos/support-1200.webp",
-  eventsBanner: "/photos/gathering-1200.webp",
-  volunteerBg: "/photos/pair-1200.webp",
+  eventsBanner: "/photos/oak-1200.webp",
+  volunteerBg: "/photos/coffee-1200.webp",
 };
 
 /**

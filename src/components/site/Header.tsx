@@ -14,7 +14,7 @@ import { mailTo, phoneToTel, type SiteContactConfig } from "@/app/lib/site-conta
 /** The client's uploaded logo when there is one, otherwise the emblem drawn from it. */
 function Brand({ logo }: { logo: string }) {
   return (
-    <Link href="/" className="group flex min-w-0 items-center gap-3" aria-label={`${ORG_NAME}, home`}>
+    <Link href="/" className="plate group lg:[--plate-l:-0.9rem] lg:[--plate-r:-1.2rem] flex min-w-0 items-center gap-3" aria-label={`${ORG_NAME}, home`}>
       {logo.startsWith("http") ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logo.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,h_160/")} alt="" className="h-12 w-auto max-w-32 object-contain" />
@@ -55,7 +55,8 @@ export default function Header({ contact, logo }: { contact: SiteContactConfig; 
       <header className="site-header" data-scrolled={scrolled}>
         <div className="wrap flex h-[var(--nav-h)] items-center justify-between gap-4">
           <Brand logo={logo} />
-          <nav aria-label="Main" className="hidden items-center gap-7 lg:flex xl:gap-9">
+          <div className="plate flex items-center [--plate-l:-0.3rem] [--plate-r:-0.4rem] lg:[--plate-l:-1.5rem]">
+          <nav aria-label="Main" className="mr-5 hidden items-center gap-7 lg:flex xl:mr-7 xl:gap-8">
             {NAV.map((item) => (
               <Link key={item.href} href={item.href} aria-current={current(item.href)} className="arc font-semibold">
                 {item.label}
@@ -63,8 +64,8 @@ export default function Header({ contact, logo }: { contact: SiteContactConfig; 
             ))}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href={account.href} aria-current={current(account.href)} aria-label={account.label} title={account.label} className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-ground-2 sm:grid">
-              <Icon name="user" />
+            <Link href={account.href} aria-current={current(account.href)} aria-label={account.label} title={account.label} className="hidden h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 font-semibold transition-colors hover:bg-ground-2 sm:flex">
+              <Icon name="user" /><span className="hidden xl:inline">{account.label}</span>
             </Link>
             {session?.user && (
               <button type="button" onClick={leave} aria-label="Sign out" title="Sign out" className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-ground-2 sm:grid">
@@ -72,9 +73,10 @@ export default function Header({ contact, logo }: { contact: SiteContactConfig; 
               </button>
             )}
             <SheetButton sheet="donate" className="btn btn-give btn-sm">Donate</SheetButton>
-            <button type="button" onClick={() => menu.current?.showModal()} aria-label="Open menu" aria-haspopup="dialog" className="-mr-2 grid size-11 place-items-center rounded-full lg:hidden">
+            <button type="button" onClick={() => menu.current?.showModal()} aria-label="Open menu" aria-haspopup="dialog" className="grid size-11 place-items-center rounded-full lg:hidden">
               <Icon name="menu" size={26} />
             </button>
+          </div>
           </div>
         </div>
       </header>

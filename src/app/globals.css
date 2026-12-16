@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Shown until the headline font arrives. Sized to its narrow width, so lines break in the same places. */
+@font-face { font-family: 'Headline stand-in'; src: local('Arial'), local('Roboto'); size-adjust: 87.5%; ascent-override: 106.3%; descent-override: 30.9%; line-gap-override: 0%; }
+
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -40,7 +43,7 @@
   --color-dark_border: #2c4a27;
   --color-dark: #102a0e;
 
-  --font-display: var(--font-bricolage), 'Arial Narrow', sans-serif;
+  --font-display: var(--font-bricolage), 'Headline stand-in', sans-serif;
   --font-sans: var(--font-hanken), system-ui, sans-serif;
 
   --ease-gather: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -151,9 +154,18 @@
   .on-shade .btn:hover, .on-shade .btn:focus-visible { color: var(--on-fill); }
   .btn-sm { min-height: 2.75rem; padding: 0.6rem 1.25rem; font-size: 1rem; }
 
+  /* A large row: shade rises behind it in the shape of the arch, and the words turn light. */
+  .flood { position: relative; isolation: isolate; overflow: clip; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); --pad: clamp(1rem, 2vw, 2rem); transition: color 0.35s var(--ease-gather); }
+  .flood::before { content: ''; position: absolute; z-index: -1; left: -10%; right: -10%; top: 0; height: 190%; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: var(--color-forest); translate: 0 53%; transition: translate 0.75s var(--ease-gather); }
+  .flood :is(.display, .soft) { transition: color 0.35s var(--ease-gather); }
+  @media (hover: hover) { .flood:hover::before { translate: 0 -16%; } .flood:hover, .flood:hover :is(.display, .soft) { color: var(--color-ground) !important; } }
+  .flood:focus-visible::before { translate: 0 -16%; }
+  .flood:focus-visible, .flood:focus-visible :is(.display, .soft) { color: var(--color-ground) !important; }
+
   /* Links: the logo's arch draws itself over the word. */
   .arc { position: relative; display: inline-block; padding-block: 0.35em 0.2em; transition: translate 0.45s var(--ease-gather); }
-  li > a:hover .arc, a.block:hover > .display .arc { translate: 0.5rem 0; }
+  li > a:hover .arc, a.block:hover > .display .arc, a:hover .story-title .arc { translate: 0.5rem 0; }
+  .display .arc::before { left: 0; right: 0; }
   .arc::before {
     content: '';
     position: absolute;
@@ -175,7 +187,15 @@
   .go:hover svg, a:hover .go svg { translate: 0.35rem 0; }
 
   /* Header */
-  .site-header { position: sticky; top: 0; z-index: 50; background: var(--color-ground); transition: box-shadow 0.3s; }
+  .site-header { position: sticky; top: 0; z-index: 50; background: var(--color-ground); transition: background 0.35s, box-shadow 0.35s; }
+  /* An opening that starts at the top of the screen. Until the visitor scrolls, the header is clear
+     and its two groups sit on plates, so the words stay readable over leaves and photos. */
+  .under-nav { margin-top: calc(-1 * var(--nav-h)); }
+  .pad-nav { padding-top: var(--nav-h); }
+  body:has(main > .under-nav) .site-header[data-scrolled='false'] { background: transparent; }
+  .plate { position: relative; isolation: isolate; }
+  .plate::before { content: ''; position: absolute; z-index: -1; inset: -0.4rem var(--plate-r, -0.4rem) -0.4rem var(--plate-l, -0.6rem); border-radius: 999px; transition: background 0.35s; }
+  body:has(main > .under-nav) [data-scrolled='false'] .plate::before { background: #fbfdf7; }
   .site-header[data-scrolled='true'] { box-shadow: 0 1px 0 var(--color-line); }
   .skip { position: fixed; left: 1rem; top: 1rem; z-index: 100; translate: 0 -200%; background: var(--color-forest); color: var(--color-ground); padding: 0.75rem 1.25rem; border-radius: 999px; font-weight: 650; }
   .skip:focus { translate: 0 0; }
@@ -187,10 +207,10 @@
   .hero-arch { position: relative; z-index: 1; }
   .canopy { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
   @media (min-width: 64rem) {
-    .hero { min-height: max(40rem, calc(100svh - var(--nav-h, 76px))); }
+    .hero { min-height: max(46rem, 100svh); }
     .hero > .wrap { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 4rem); align-items: end; }
     .hero-copy { padding-block: 4rem clamp(2.5rem, 5vh, 4.5rem); }
-    .hero-arch { align-self: end; height: min(calc(100svh - var(--nav-h, 76px) - 5vh), 62rem); min-height: 36rem; }
+    .hero-arch { align-self: end; height: min(calc(100svh - var(--nav-h, 76px) - 3vh), 62rem); min-height: 36rem; }
   }
   @media (max-width: 63.99rem) {
     .hero-arch { height: min(120vw, 40rem); margin-top: 4rem; max-width: 34rem; margin-inline: auto; }
@@ -200,7 +220,7 @@
   /* Statement */
   .statement { position: relative; isolation: isolate; overflow: clip; background: var(--color-shade); }
   .statement > .photo { position: absolute; inset: 0; z-index: -2; }
-  .statement::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgb(16 42 14 / 0.62), rgb(16 42 14 / 0.82)); }
+  .statement::after { content: ''; position: absolute; inset: 0; z-index: -2; background: linear-gradient(to bottom, rgb(16 42 14 / 0.62), rgb(16 42 14 / 0.82)); }
 
   /* Service index */
   .index-row { position: relative; display: grid; gap: 0.35rem 2rem; align-items: center; padding-block: clamp(1.1rem, 1.8vw, 1.6rem); border-top: 1px solid var(--color-line); grid-template-columns: minmax(0, 1fr) auto; }
@@ -226,7 +246,52 @@
   .amount input:focus-visible + span { outline: 3px solid var(--color-marigold); outline-offset: 3px; }
 
   /* Footer rises like the arch in the logo */
-  .site-footer { position: relative; margin-top: clamp(2rem, 6vw, 6rem); background: var(--color-shade); border-radius: 50% 50% 0 0 / clamp(3.5rem, 13vw, 14rem) clamp(3.5rem, 13vw, 14rem) 0 0; padding-top: clamp(6.5rem, 17vw, 17rem); overflow: clip; }
+  .site-footer { position: relative; --dome: clamp(3.5rem, 12vw, 13rem); background: var(--color-shade); border-radius: 50% 50% 0 0 / var(--dome) var(--dome) 0 0; padding-top: clamp(5.5rem, 12.5vw, 13rem); overflow: clip; }
+  /* A page that ends on a full-bleed photo: the dome rises in front of it, with no strip between. */
+  #main:has(main > .meets-footer) + .site-footer { margin-top: calc(-1 * var(--dome)); }
+  .meets-footer { padding-bottom: clamp(3.5rem, 12vw, 13rem); }
+
+  /* Phones keep plain inline words: the line breaks then match before and after the font arrives. */
+  @media (min-width: 64rem) {
+    .word { display: inline-block; overflow: clip; padding: 0.06em 0.05em 0.2em; margin: -0.06em -0.05em -0.2em; }
+    .word > span { display: inline-block; }
+  }
+
+  /* Sunlight through leaves, moving slowly over a photo. */
+  .dapple { position: absolute; inset: -12%; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; background:
+    radial-gradient(22% 30% at 68% 24%, rgb(255 236 150 / 0.95), transparent 70%),
+    radial-gradient(15% 22% at 82% 58%, rgb(214 240 150 / 0.85), transparent 70%),
+    radial-gradient(17% 26% at 40% 12%, rgb(255 244 190 / 0.7), transparent 70%),
+    radial-gradient(20% 24% at 14% 78%, rgb(190 230 120 / 0.6), transparent 70%); }
+
+  /* "Welcome" runs along the inside of the dome. */
+  .welcome-arc { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; font-family: var(--font-display); font-stretch: 78%; font-weight: 600; font-size: 30px; fill: var(--color-leaf-light); }
+  @media (max-width: 48rem) { .welcome-arc { font-size: 62px; top: 0.9rem; } }
+
+  /* Voices: three arches with words in them, standing on one ground line. */
+  .voice { --rise: 34%; position: relative; border-radius: 50% 50% 0 0 / var(--rise) var(--rise) 0 0; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; transition: translate 0.7s var(--ease-gather); }
+
+  /* Photos drift a little inside their frame while the page moves. Browsers without it show them still. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .drift > .photo { height: 114%; animation: drift linear both; animation-timeline: view(); }
+    }
+    @media (min-width: 64rem) {
+      .settle .photo { animation: settle 1.8s var(--ease-gather) var(--s, 0s) both; }
+      .arch.settle { animation: grow 1.25s var(--ease-gather) var(--s, 0s) both; }
+      .word > span { animation: rise 0.95s var(--ease-gather) calc(var(--i) * 55ms) both; }
+    }
+    /* Behind the page-change veil the entrance waits, so it is seen when the veil lifts. */
+    body:has(.veil[data-state='cover']) :is(.settle, .settle .photo, .word > span) { animation-play-state: paused; }
+    @supports (animation-timeline: view()) {
+      .lit-text { view-timeline: --lit; }
+      .lit { animation: lit linear both; animation-timeline: --lit; animation-range: cover calc(16% + var(--i) / var(--n) * 30%) cover calc(26% + var(--i) / var(--n) * 30%); }
+      /* A branch grows along the header as the page is read. */
+      .site-header::after { content: ''; position: absolute; left: 0; bottom: -2px; width: 100%; height: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(to right, var(--color-forest), var(--color-leaf) 60%, var(--color-leaf-light)); transform-origin: 0 50%; animation: sprout linear both; animation-timeline: scroll(root); }
+    }
+    .dapple { animation: dapple 13s ease-in-out infinite alternate; }
+    .cheer { animation: cheer 0.75s var(--ease-gather) var(--s, 0s) both; }
+  }
 
   /* Forms */
   .field { display: grid; gap: 0.35rem; align-content: start; }
@@ -266,10 +331,22 @@
 
   /* Gathering in: only added by script, to things still below the fold. */
   .pre-gather { opacity: 0; translate: var(--from-x, 0) 2.5rem; }
+  /* Arches come up out of the ground, which hides what is still below it. */
+  .ground-line { clip-path: inset(-100vh -2rem 0); }
+  .pre-gather[data-gather='rise'] { opacity: 1; translate: 0 36%; }
+  .gathered[data-gather='rise'] { transition-duration: 1.2s; }
   .pre-gather:has(:focus-visible) { opacity: 1; translate: 0 0; }
   .gathered { transition: opacity 0.7s var(--ease-gather), translate 0.95s var(--ease-gather); transition-delay: var(--d, 0ms); }
 }
 
+@keyframes drift { from { translate: 0 -12%; } to { translate: 0 0; } }
+@keyframes grow { from { translate: 0 45%; } }
+@keyframes rise { from { translate: 0 105%; } }
+@keyframes lit { from { opacity: 0.32; } to { opacity: 1; } }
+@keyframes sprout { from { transform: scaleX(0); } }
+@keyframes dapple { from { transform: translate(-3%, -2%) rotate(-2deg); } to { transform: translate(4%, 3%) rotate(3deg); } }
+@keyframes cheer { 0% { translate: 0 0; } 35% { translate: 0 -26px; } 70% { translate: 0 5px; } 100% { translate: 0 0; } }
+@keyframes settle { from { transform: scale(1.14); } }
 @keyframes gather-up { from { translate: 0 3rem; opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {

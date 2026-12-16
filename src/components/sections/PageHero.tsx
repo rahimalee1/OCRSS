@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Canopy from "@/components/motion/Canopy";
+import Words from "@/components/motion/Words";
 import Photo from "@/components/ui/Photo";
 
 /**
@@ -13,7 +14,7 @@ export default function PageHero({ title, lead, photo, alt, above, children, lay
   const heading = (
     <>
       {above}
-      <h1 className="display d1 text-[clamp(3.2rem,8.6vw,9rem)]">{title}</h1>
+      <h1 className="display d1 text-[clamp(3.2rem,8.6vw,9rem)]"><Words as="rise" text={title} /></h1>
       {lead && <p className="lead mt-6 max-w-[46ch]">{lead}</p>}
     </>
   );
@@ -36,13 +37,13 @@ export default function PageHero({ title, lead, photo, alt, above, children, lay
 
   const left = layout === "left";
   return (
-    <section className="relative overflow-clip">
+    <section className="under-nav pad-nav relative overflow-clip">
       <div className={`wrap grid items-end gap-x-[clamp(2rem,5vw,5rem)] gap-y-10 pt-8 lg:pt-10 ${left ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]" : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"}`}>
         <div className="relative z-3 pb-2 lg:pb-[clamp(2.5rem,5vw,5rem)]">
           {heading}
           {children}
         </div>
-        <div className={`arch relative z-1 mx-auto h-[min(108vw,34rem)] w-full max-w-[30rem] lg:mx-0 lg:h-[min(72svh,42rem)] lg:max-w-none ${left ? "lg:order-first" : ""}`}>
+        <div className={`arch settle relative z-1 mx-auto h-[min(108vw,34rem)] w-full max-w-[30rem] lg:mx-0 lg:h-[min(72svh,42rem)] lg:max-w-none ${left ? "lg:order-first" : ""}`}>
           <Photo src={photo} alt={alt} priority sizes="(min-width: 1024px) 36vw, 62vw" />
         </div>
       </div>
