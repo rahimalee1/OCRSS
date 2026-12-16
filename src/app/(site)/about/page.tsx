@@ -6,7 +6,7 @@ import CountUp from "@/components/motion/CountUp";
 import Words from "@/components/motion/Words";
 import Photo from "@/components/ui/Photo";
 import { FACTS, PROMISES } from "@/content/services";
-import { INCORPORATION_NO, pageMeta } from "@/lib/site";
+import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
   title: "About the society",
@@ -48,7 +48,7 @@ export default async function AboutPage() {
           <div className="lead mt-6 max-w-[52ch] space-y-5">
             <p>
               The Oromo Cultural Resettlement Services Society, OCRSS for short, was founded in 2024. It is a non-profit
-              incorporated in British Columbia, number {INCORPORATION_NO}.
+              incorporated in British Columbia.
             </p>
             <p>
               We began with the Oromo community, and our door is open to people of every background. We work with

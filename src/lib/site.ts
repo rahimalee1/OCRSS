@@ -8,8 +8,6 @@ export const ORG_NAME = "Oromo Cultural Resettlement Services Society";
 export const ORG_SHORT = "OCRSS";
 export const ORG_DESCRIPTION =
   "OCRSS is a Vancouver non-profit helping Oromo refugees, immigrants and other newcomers in British Columbia with housing, language, orientation and community.";
-/** From the society's constitution, filed with BC Registries on January 7, 2026. */
-export const INCORPORATION_NO = "S0080269";
 
 export const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_URL}${path}`);
 

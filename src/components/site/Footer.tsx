@@ -5,7 +5,7 @@ import SheetButton from "@/components/ui/SheetButton";
 import NewsletterForm from "@/components/forms/NewsletterForm";
 import { NAV } from "@/content/nav";
 import { SERVICES } from "@/content/services";
-import { INCORPORATION_NO, ORG_NAME } from "@/lib/site";
+import { ORG_NAME } from "@/lib/site";
 import { FACEBOOK_URL, LINKEDIN_URL, X_URL } from "@/lib/social-links";
 import { mailTo, keepPostcode, mapsUrl, phoneToTel, phoneToWhatsApp, type SiteContactConfig } from "@/app/lib/site-contact";
 
@@ -77,7 +77,7 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/seal.svg" alt="OCRSS seal: three figures under an arch, ringed by laurel" width={88} height={88} loading="lazy" />
           <div className="small soft">
-            <p>© {new Date().getFullYear()} {ORG_NAME}. BC society {INCORPORATION_NO}.</p>
+            <p>© {new Date().getFullYear()} {ORG_NAME}</p>
           </div>
         </div>
       </div>
