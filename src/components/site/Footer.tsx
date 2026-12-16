@@ -32,7 +32,7 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
           <div>
             <h2 className="field-label soft">Visit or write</h2>
             <address className="mt-3 space-y-2 not-italic">
-              <p><a href={mapsUrl(contact.address)} {...out}>{keepPostcode(contact.address)}</a></p>
+              <p><a href={mapsUrl(contact.address)} {...out} className="text-link box-decoration-clone font-normal leading-loose">{keepPostcode(contact.address)}</a></p>
               <p><a href={mailTo(contact.email)} className="text-link inline-block font-normal">{contact.email}</a></p>
               <p>
                 <a href={phoneToTel(contact.phone)} className="text-link inline-block font-normal">{contact.phone}</a>

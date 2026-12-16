@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getSiteImages } from "@/app/lib/site-images";
 import PageHero from "@/components/sections/PageHero";
 import Photo from "@/components/ui/Photo";
-import SheetButton from "@/components/ui/SheetButton";
 import { FACTS, PURPOSES } from "@/content/services";
 import { INCORPORATION_NO, pageMeta } from "@/lib/site";
 
@@ -42,7 +41,7 @@ export default async function AboutPage() {
               we know who can.
             </p>
           </div>
-          <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-5 border-t border-line pt-7">
+          <dl className="mt-10 grid grid-cols-[auto_auto_auto] justify-between gap-x-5 border-t sm:justify-start sm:gap-x-14 border-line pt-7">
             {FACTS.map(([n, label]) => (
               <div key={label} className="flex flex-col-reverse">
                 <dt className="soft">{label}</dt>
@@ -78,7 +77,6 @@ export default async function AboutPage() {
           <h2 id="join" className="display d2 mx-auto max-w-[16ch]">Come and stand with us</h2>
           <p className="lead soft mx-auto mt-5 max-w-[46ch]">Give your time, make a gift, or tell us what you need. Each one makes the shade wider.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <SheetButton sheet="donate" className="btn btn-give">Donate</SheetButton>
             <Link href="/contact" className="btn btn-line">Talk to us</Link>
           </div>
         </div>

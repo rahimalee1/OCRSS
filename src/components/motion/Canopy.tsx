@@ -15,7 +15,7 @@ type Bough = [x0: number, y0: number, cx: number, cy: number, x1: number, y1: nu
  * Each bough is a curve from where it enters to its tip. Numbers are fractions of the canvas;
  * in the phone and wide layouts, heights are fractions of the photo arch, so branches stay above faces.
  */
-const LAYOUTS: Record<"hero" | "heroPhone" | "page" | "pagePhone" | "wide", Bough[]> = {
+const LAYOUTS: Record<"hero" | "heroPhone" | "page" | "pagePhone" | "wide" | "left", Bough[]> = {
   hero: [
     [1.04, -0.06, 0.86, 0.1, 0.6, 0.045, 15],
     [1.03, 0.02, 0.95, 0.13, 0.82, 0.07, 10],
@@ -32,6 +32,12 @@ const LAYOUTS: Record<"hero" | "heroPhone" | "page" | "pagePhone" | "wide", Boug
     [1.04, -0.16, 0.92, 0.04, 0.72, -0.03, 11],
     [1.05, 0.02, 1.0, 0.22, 0.985, 0.4, 7],
     [0.82, -0.16, 0.72, 0.0, 0.61, 0.03, 6],
+  ],
+  // Mirrored. People sit close to the outer edge there, so no long branch hangs on that side.
+  left: [
+    [1.04, -0.16, 0.92, 0.02, 0.72, -0.05, 11],
+    [1.06, -0.08, 1.03, 0.03, 0.97, 0.06, 4],
+    [0.82, -0.16, 0.72, -0.02, 0.6, 0.01, 6],
   ],
   wide: [
     [1.04, -0.02, 0.86, 0.16, 0.62, 0.02, 14],
@@ -244,7 +250,7 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       const parent = canvas!.parentElement;
       const arch = (phone || variant === "wide") &&
         (parent?.querySelector("[data-anchor]") ?? parent?.querySelector(".arch"))?.getBoundingClientRect();
-      const key = variant === "wide" ? (phone ? "pagePhone" : "wide") : phone ? (`${variant}Phone` as const) : variant;
+      const key = variant === "wide" ? (phone ? "pagePhone" : "wide") : flip && !phone ? "left" : phone ? (`${variant}Phone` as const) : variant;
       const layout = flip
         ? LAYOUTS[key].map(([x0, y0, cx, cy, x1, y1, n]): Bough => [1 - x0, y0, 1 - cx, cy, 1 - x1, y1, n])
         : LAYOUTS[key];

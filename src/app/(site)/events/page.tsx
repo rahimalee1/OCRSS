@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteImages } from "@/app/lib/site-images";
+import Canopy from "@/components/motion/Canopy";
+import Icon from "@/components/ui/Icon";
 import Photo from "@/components/ui/Photo";
 import { currentEvents, pastEvents } from "@/content/events";
 import { pageMeta } from "@/lib/site";
@@ -16,16 +18,17 @@ export default async function EventsPage() {
   return (
     <main>
       {/* Half shade, half park: the one opening where the photo runs off the page. */}
-      <section className="on-shade grid bg-shade lg:min-h-[min(calc(100svh-var(--nav-h)),54rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col justify-end gap-y-6 px-[clamp(1.25rem,4.6vw,4.5rem)] pt-[clamp(3rem,7vw,7rem)] pb-[clamp(2.5rem,5vw,5rem)] 2xl:pl-[max(4.5rem,calc((100vw-94rem)/2+4.5rem))]">
+      <section className="on-shade relative grid overflow-clip bg-shade lg:min-h-[min(calc(100svh-var(--nav-h)),54rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="relative z-3 flex flex-col justify-end gap-y-6 px-[clamp(1.25rem,4.6vw,4.5rem)] pt-[clamp(3rem,7vw,7rem)] pb-[clamp(2.5rem,5vw,5rem)] 2xl:pl-[max(4.5rem,calc((100vw-94rem)/2+4.5rem))]">
           <h1 className="display d1 text-[clamp(3.6rem,10vw,10.5rem)]">Come as you are</h1>
           <p className="lead max-w-[44ch]">Gatherings, classes and training we share with our community. Most are hosted by partner organizations, who are named on each one.</p>
         </div>
-        <div className="relative h-[min(105vw,36rem)] lg:h-auto">
+        <div className="relative h-[min(105vw,36rem)] lg:h-auto" data-anchor>
           <div className="lg:absolute lg:inset-0 h-full">
             <Photo src={images.eventsBanner} alt={images.eventsBanner.startsWith("http") ? "An OCRSS community event" : undefined} priority sizes="(min-width: 1024px) 47vw, 62vw" />
           </div>
         </div>
+        <Canopy variant="page" flip />
       </section>
 
       <section className="wrap sect pb-0" aria-labelledby="now">
@@ -53,7 +56,7 @@ export default async function EventsPage() {
               <Link href={`/events/${e.slug}`} className="grid gap-x-10 gap-y-1 border-b border-line py-6 md:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,1fr)] md:items-baseline">
                 <time dateTime={e.date!} className="soft">{e.when}</time>
                 <span className="display d4"><span className="arc">{e.title}</span></span>
-                <span className="soft">{e.host}</span>
+                <span className="go justify-between !font-normal"><span className="soft">{e.host}</span><Icon name="arrow" /></span>
               </Link>
             </li>
           ))}

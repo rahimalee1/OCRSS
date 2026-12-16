@@ -29,7 +29,7 @@ export default async function ContactPage() {
           {[
             ["Phone", <><a key="p" href={phoneToTel(contact.phone)} className="text-link inline-block py-1.5">{contact.phone}</a> or <a key="w" href={phoneToWhatsApp(contact.phone)} target="_blank" rel="noopener noreferrer" className="text-link inline-block py-1.5">WhatsApp</a></>],
             ["Email", <a key="e" href={mailTo(contact.email)} className="text-link inline-block py-1.5 break-all">{contact.email}</a>],
-            ["Office", <a key="a" href={mapsUrl(contact.address)} target="_blank" rel="noopener noreferrer" className="text-link inline-block py-1.5">{keepPostcode(contact.address)}</a>],
+            ["Office", <a key="a" href={mapsUrl(contact.address)} target="_blank" rel="noopener noreferrer" className="text-link box-decoration-clone py-1.5 leading-loose">{keepPostcode(contact.address)}</a>],
           ].map(([k, v], i) => (
             <div key={i} className="grid grid-cols-[4.5rem_1fr] items-start gap-4 border-b border-line py-2">
               <dt className="soft py-1.5">{k}</dt>

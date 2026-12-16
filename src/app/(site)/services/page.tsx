@@ -43,15 +43,15 @@ export default async function ServicesPage() {
       </section>
 
       <section className="wrap sect" aria-label="All services">
-        <ul className="grid gap-x-[clamp(1.5rem,3.5vw,3.5rem)] gap-y-16 md:grid-cols-12 md:gap-y-20">
+        <ul className="grid gap-x-[clamp(1.5rem,3.5vw,3.5rem)] gap-y-9 md:grid-cols-12 md:gap-y-20">
           {SERVICES.map((s, i) => {
             // The last service lies down across the full width and closes the colonnade.
             const wide = i === SERVICES.length - 1;
             return (
               <li key={s.slug} className={PLACES[i]} data-gather={i % 2 ? "right" : "left"}>
-                <Link href={`/services/${s.slug}`} className={wide ? "grid items-end gap-x-[clamp(2rem,5vw,5rem)] md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" : "block"}>
+                <Link href={`/services/${s.slug}`} className={wide ? "grid items-end gap-x-[clamp(2rem,5vw,5rem)] md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" : i ? "block max-md:grid max-md:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] max-md:items-center max-md:gap-5" : "block"}>
                   <div className={wide ? "arch arch-low aspect-[4/3] md:aspect-[1.6/1]" : "arch aspect-[4/4.7]"}>
-                    <Photo src={s.photo} alt="" sizes={wide ? "(min-width: 768px) 58vw, 92vw" : "(min-width: 768px) 38vw, 92vw"} focus={wide ? "50% 60%" : undefined} />
+                    <Photo src={s.photo} alt="" sizes={wide ? "(min-width: 768px) 58vw, 92vw" : i ? "(min-width: 768px) 38vw, 40vw" : "(min-width: 768px) 38vw, 92vw"} focus={wide ? "50% 60%" : undefined} />
                   </div>
                   <div className={wide ? "md:pb-6" : ""}>
                     <h2 className={`display d3 mt-5 ${wide ? "" : "max-w-[13ch]"}`}><span className="arc">{s.title}</span></h2>

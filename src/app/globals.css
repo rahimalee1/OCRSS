@@ -164,11 +164,12 @@
     border-top: 2.5px solid currentColor;
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
     clip-path: inset(-3px 50% 0 50%);
-    transition: clip-path 0.45s var(--ease-gather);
+    opacity: 0;
+    transition: clip-path 0.45s var(--ease-gather), opacity 0.1s;
   }
-  .arc:hover::before, .arc:focus-visible::before, a:hover .arc::before, .arc[aria-current]::before { clip-path: inset(-3px 0 0 0); }
-  .text-link { padding-block: 0.15em; font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; text-decoration-color: var(--color-leaf); transition: text-underline-offset 0.35s var(--ease-gather), text-decoration-color 0.2s; }
-  .text-link:hover { text-decoration-color: var(--color-marigold); text-underline-offset: 0.02em; }
+  .arc:hover::before, .arc:focus-visible::before, a:hover .arc::before, .arc[aria-current]::before { clip-path: inset(-3px 0 0 0); opacity: 1; }
+  .text-link { padding-block: 0.15em; font-weight: 650; background: linear-gradient(var(--color-marigold) 0 0) 0 100% / 0 3px no-repeat, linear-gradient(var(--color-leaf) 0 0) 0 100% / 100% 2px no-repeat; transition: background-size 0.45s var(--ease-gather); }
+  .text-link:hover, .text-link:focus-visible { background-size: 100% 3px, 100% 2px; }
   .go { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 650; }
   .go svg { transition: translate 0.4s var(--ease-gather); }
   .go:hover svg, a:hover .go svg { translate: 0.35rem 0; }
