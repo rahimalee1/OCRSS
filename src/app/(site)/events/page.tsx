@@ -26,7 +26,7 @@ export default async function EventsPage() {
         </div>
         <div className="relative h-[min(105vw,36rem)] lg:h-auto" data-anchor>
           <div className="settle lg:absolute lg:inset-0 h-full overflow-hidden">
-            <Photo src={images.eventsBanner} alt={images.eventsBanner.startsWith("http") ? "An OCRSS community event" : undefined} priority sizes="(min-width: 1024px) 47vw, 62vw" />
+            <Photo src={images.eventsBanner} alt={images.eventsBanner.startsWith("http") ? "An OCRSS community event" : undefined} priority frame={0.75} sizes="(min-width: 1024px) 47vw, 62vw" />
           </div>
         </div>
         <Canopy variant="page" flip />

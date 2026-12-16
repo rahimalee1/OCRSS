@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Page not found", robots: { index: fa
 export default function NotFound() {
   return (
     <main>
-      <PageHero title="This branch ends here" lead="The page you were looking for has moved or never grew. Here are some that did." photo="oak" bare>
+      <PageHero title="This branch ends here" lead="The page you were looking for has moved or never grew. Here are some that did." photo="canopy" bare>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/" className="btn btn-solid">Go home</Link>
           <Link href="/services" className="btn btn-line">Find support</Link>

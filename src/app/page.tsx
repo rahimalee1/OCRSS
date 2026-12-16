@@ -39,8 +39,9 @@ export default async function Home() {
           <div className="hero-copy">
             <h1 className="display d1"><Words as="rise" text="Everyone has a place under the Odaa." /></h1>
             <p className="lead mt-7 max-w-[46ch]">
-              We are the Oromo Cultural Resettlement Services Society. In Vancouver, we help Oromo refugees, immigrants
-              and other newcomers find a home, a language and a community.
+              The Odaa is the great tree where Oromo people gather. We are the Oromo Cultural Resettlement Services
+              Society, and in Vancouver we help Oromo refugees, immigrants and other newcomers find a home, a language
+              and a community.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <SheetButton sheet="donate" className="btn btn-give">Donate</SheetButton>
@@ -55,7 +56,7 @@ export default async function Home() {
       </section>
 
       <section className="statement drift on-shade" aria-label="About the Odaa">
-        <Photo src="canopy" alt="" />
+        <Photo src="canopy" alt="" sizes="70vw" />
         <div className="dapple" aria-hidden="true" />
         <div className="wrap sect">
           <p className="display d3 max-w-[24ch] !leading-[1.04] sm:max-w-[30ch] lg:text-[clamp(2.4rem,4.4vw,4.6rem)] lit-text">

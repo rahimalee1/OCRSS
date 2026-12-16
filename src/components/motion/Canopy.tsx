@@ -306,7 +306,7 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       const layout = flip
         ? LAYOUTS[key].map(([x0, y0, cx, cy, x1, y1, n]): Bough => [1 - x0, y0, 1 - cx, cy, 1 - x1, y1, n])
         : LAYOUTS[key];
-      scene = arch ? build(layout, w, arch.height, scale, arch.top - box.top) : build(layout, w, Math.min(h, window.innerHeight * 1.1) - nav, scale, undefined, nav * 0.5);
+      scene = arch ? build(layout, w, arch.height, scale, arch.top - box.top) : build(layout, w, (Math.min(h, window.innerHeight * 1.1) - nav) * (phone ? 0.5 : 1), scale, undefined, nav * 0.5);
       // The 404 page: the branch is there, most of its leaves are not.
       if (bare) scene.leaves = scene.leaves.filter((_, i) => i % 11 === 0);
       art = sprites(52 * scale * dpr);

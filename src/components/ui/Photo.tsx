@@ -9,13 +9,15 @@ interface PhotoProps {
   priority?: boolean;
   className?: string;
   focus?: string;
+  /** Width over height of the frame on a large screen. A wide photo that fills an upright frame is drawn wider than the frame. */
+  frame?: number;
 }
 
 const REMOTE_WIDTHS = [480, 640, 800, 1200, 1800];
 const CLOUDINARY = "/image/upload/";
 
 /** One responsive image for local photos and for anything uploaded through the admin. */
-export default function Photo({ src, alt, sizes = "100vw", priority, className, focus }: PhotoProps) {
+export default function Photo({ src, alt, sizes = "100vw", priority, className, focus, frame }: PhotoProps) {
   const name = src.match(/^\/photos\/([a-z]+)-\d+\.webp$/)?.[1] ?? src;
   const local = PHOTOS[name];
   let url = src;
@@ -31,6 +33,9 @@ export default function Photo({ src, alt, sizes = "100vw", priority, className, 
     url = at(800);
     srcSet = REMOTE_WIDTHS.map((w) => `${at(w)} ${w}w`).join(", ");
   }
+
+  const spill = local && frame ? Math.max(1, local.w / local.h / frame) : 1;
+  if (spill > 1) sizes = sizes.replace(/(min-width: \d+px\) )(\d+)vw/, (_, query, vw) => `${query}${Math.round(vw * spill)}vw`);
 
   // The browser replaces this with the real shape; it only reserves space before the file arrives.
   const size = local ? { width: local.w, height: local.h } : { width: 1200, height: 1500 };

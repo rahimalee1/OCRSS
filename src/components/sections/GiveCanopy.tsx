@@ -79,7 +79,7 @@ export default function GiveCanopy({ photo }: { photo: string }) {
 
   return (
     <section className="on-shade relative isolate overflow-clip bg-shade" aria-labelledby="give-title">
-      <div className="absolute inset-0 -z-10 opacity-25 mix-blend-luminosity"><Photo src={photo} alt="" /></div>
+      <div className="absolute inset-0 -z-10 opacity-25 mix-blend-luminosity"><Photo src={photo} alt="" sizes="45vw" /></div>
       <div className="absolute inset-0 -z-10 bg-linear-to-r from-shade via-shade/85 to-shade/55" />
       <div className="wrap sect grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-rows-[1fr_1fr]">
         <div className="lg:self-end">

@@ -53,7 +53,7 @@ export default function ServiceIndex() {
           <div className="arch aspect-[4/5.2] max-h-[calc(100svh-var(--nav-h)-4rem)] w-full">
             {SERVICES.map((s, i) => (
               <div key={s.slug} className="window-img" data-active={i === active} data-prev={i === previous}>
-                <Photo src={s.photo} alt="" sizes="34vw" />
+                <Photo src={s.photo} alt="" frame={0.77} sizes="(min-width: 1024px) 34vw, 96px" />
               </div>
             ))}
           </div>

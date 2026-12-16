@@ -51,7 +51,7 @@ export default async function ContactPage() {
         </div>
       </section>
 
-      <section className="bg-ground-2" aria-labelledby="find-us">
+      <section className="meets-footer bg-ground-2" aria-labelledby="find-us">
         <div className="wrap grid items-end gap-8 py-[clamp(3.5rem,7vw,7rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div>
             <h2 id="find-us" className="lead soft">Find us at</h2>

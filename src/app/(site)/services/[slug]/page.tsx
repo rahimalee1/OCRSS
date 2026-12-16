@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { phoneToTel } from "@/app/lib/site-contact";
+import { getSiteContact } from "@/app/lib/site-contact-store";
 import LeafList from "@/components/sections/LeafList";
 import PageHero from "@/components/sections/PageHero";
 import StoryLink from "@/components/sections/StoryLink";
@@ -29,6 +31,7 @@ export default async function ServicePage({ params }: Props) {
   const index = SERVICES.findIndex((s) => s.slug === slug);
   if (index < 0) notFound();
   const service = SERVICES[index];
+  const contact = await getSiteContact();
   const next = SERVICES[(index + 1) % SERVICES.length];
   const guide = getStories().find((s) => s.slug === service.guide);
   const raising = slug === "fundraising-programs";
@@ -66,6 +69,12 @@ export default async function ServicePage({ params }: Props) {
         <div>
           <h2 className="display d3 mb-7">What you can expect</h2>
           <LeafList items={service.points} />
+          {!raising && (
+            <p className="mt-8 border-t border-line pt-6">
+              Call <a href={phoneToTel(contact.phone)} className="text-link">{contact.phone}</a> or{" "}
+              <Link href="/contact" className="text-link">write to us</Link>, and tell us what you need.
+            </p>
+          )}
         </div>
       </section>
 

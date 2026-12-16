@@ -107,7 +107,11 @@
   .arch { position: relative; overflow: hidden; border-radius: 50% 50% 0 0 / var(--rise, 40%) var(--rise, 40%) 0 0; background: var(--color-ground-2); }
   .arch-low { --rise: 46%; }
   .photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .arch { transition: translate 0.6s var(--ease-gather); }
   .arch .photo { transition: scale 0.9s var(--ease-gather); }
+  a:is(:hover, :focus-visible) .arch { translate: 0 -0.5rem; }
+  .arch-title { transition: color 0.3s; }
+  a:is(:hover, :focus-visible) .arch-title { color: var(--color-primary); }
   a:hover .arch .photo, a:focus-visible .arch .photo { scale: 1.06; }
 
   /* Buttons: shade rises into them in the shape of the arch. */
@@ -142,7 +146,7 @@
     translate: 0 62%;
     transition: translate 0.55s var(--ease-gather);
   }
-  .btn:hover::before, .btn:focus-visible::before { translate: 0 0; }
+  .btn:hover::before, .btn:focus-visible::before { translate: 0 -30%; }
   .btn:hover, .btn:focus-visible { color: var(--on-fill); }
   .btn:active { translate: 0 2px; }
   .btn:disabled { opacity: 0.6; }
@@ -164,8 +168,9 @@
 
   /* Links: the logo's arch draws itself over the word. */
   .arc { position: relative; display: inline-block; padding-block: 0.35em 0.2em; transition: translate 0.45s var(--ease-gather); }
-  li > a:hover .arc, a.block:hover > .display .arc, a:hover .story-title .arc { translate: 0.5rem 0; }
+  li > a:hover .arc, a.block:hover > .display .arc { translate: 0.5rem 0; }
   .display .arc::before { left: 0; right: 0; }
+  nav .arc:hover, nav .arc[aria-current]:hover { translate: 0 -2px; }
   .arc::before {
     content: '';
     position: absolute;
@@ -258,14 +263,14 @@
   }
 
   /* Sunlight through leaves, moving slowly over a photo. */
-  .dapple { position: absolute; inset: -12%; z-index: -1; pointer-events: none; mix-blend-mode: soft-light; background:
-    radial-gradient(22% 30% at 68% 24%, rgb(255 236 150 / 0.95), transparent 70%),
-    radial-gradient(15% 22% at 82% 58%, rgb(214 240 150 / 0.85), transparent 70%),
-    radial-gradient(17% 26% at 40% 12%, rgb(255 244 190 / 0.7), transparent 70%),
-    radial-gradient(20% 24% at 14% 78%, rgb(190 230 120 / 0.6), transparent 70%); }
+  .dapple { position: absolute; inset: -12%; z-index: -1; pointer-events: none; will-change: transform; background:
+    radial-gradient(22% 30% at 68% 24%, rgb(222 226 120 / 0.3), transparent 70%),
+    radial-gradient(15% 22% at 82% 58%, rgb(170 214 106 / 0.24), transparent 70%),
+    radial-gradient(17% 26% at 40% 12%, rgb(214 226 130 / 0.2), transparent 70%),
+    radial-gradient(20% 24% at 14% 78%, rgb(150 200 90 / 0.18), transparent 70%); }
 
   /* "Welcome" runs along the inside of the dome. */
-  .welcome-arc { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; font-family: var(--font-display); font-stretch: 78%; font-weight: 600; font-size: 30px; fill: var(--color-leaf-light); }
+  .welcome-arc { mask-image: linear-gradient(to right, transparent 1%, #000 9%, #000 91%, transparent 99%); position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; font-family: var(--font-display); font-stretch: 78%; font-weight: 600; font-size: 30px; fill: var(--color-leaf-light); }
   @media (max-width: 48rem) { .welcome-arc { font-size: 62px; top: 0.9rem; } }
 
   /* Voices: three arches with words in them, standing on one ground line. */
@@ -279,10 +284,12 @@
     @media (min-width: 64rem) {
       .settle .photo { animation: settle 1.8s var(--ease-gather) var(--s, 0s) both; }
       .arch.settle { animation: grow 1.25s var(--ease-gather) var(--s, 0s) both; }
-      .word > span { animation: rise 0.95s var(--ease-gather) calc(var(--i) * 55ms) both; }
+      .word > span { animation: rise 0.85s var(--ease-gather) calc(var(--i) * 45ms) both; }
+      /* The words under a headline wait until it has landed. */
+      main > section:first-of-type h1:has(.word) ~ :not(.arch) { animation: follow 0.8s var(--ease-gather) 0.42s both; }
     }
     /* Behind the page-change veil the entrance waits, so it is seen when the veil lifts. */
-    body:has(.veil[data-state='cover']) :is(.settle, .settle .photo, .word > span) { animation-play-state: paused; }
+    body:has(.veil[data-state='cover']) :is(.settle, .settle .photo, .word > span, h1:has(.word) ~ *) { animation-play-state: paused; }
     @supports (animation-timeline: view()) {
       .lit-text { view-timeline: --lit; }
       .lit { animation: lit linear both; animation-timeline: --lit; animation-range: cover calc(16% + var(--i) / var(--n) * 30%) cover calc(26% + var(--i) / var(--n) * 30%); }
@@ -335,13 +342,14 @@
   .ground-line { clip-path: inset(-100vh -2rem 0); }
   .pre-gather[data-gather='rise'] { opacity: 1; translate: 0 36%; }
   .gathered[data-gather='rise'] { transition-duration: 1.2s; }
-  .pre-gather:has(:focus-visible) { opacity: 1; translate: 0 0; }
+  .pre-gather:is(:focus-visible, :has(:focus-visible)) { opacity: 1; translate: 0 0; }
   .gathered { transition: opacity 0.7s var(--ease-gather), translate 0.95s var(--ease-gather); transition-delay: var(--d, 0ms); }
 }
 
 @keyframes drift { from { translate: 0 -12%; } to { translate: 0 0; } }
 @keyframes grow { from { translate: 0 45%; } }
-@keyframes rise { from { translate: 0 105%; } }
+@keyframes rise { from { translate: 0 38%; opacity: 0; } 55% { opacity: 1; } }
+@keyframes follow { from { translate: 0 1.25rem; opacity: 0; } }
 @keyframes lit { from { opacity: 0.32; } to { opacity: 1; } }
 @keyframes sprout { from { transform: scaleX(0); } }
 @keyframes dapple { from { transform: translate(-3%, -2%) rotate(-2deg); } to { transform: translate(4%, 3%) rotate(3deg); } }
@@ -355,5 +363,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  /* With the keyboard, the page jumps straight to the focused item. */
+  html:has(:focus-visible) { scroll-behavior: auto; }
 }
 @media print { .site-header, .veil, .canopy { display: none; } }

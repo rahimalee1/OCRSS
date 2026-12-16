@@ -35,7 +35,7 @@ export default async function ServicesPage() {
           </div>
           {/* Three arches standing on one ground line, the society's own banner in the middle. */}
           <div className="grid h-[min(105vw,34rem)] grid-cols-[1fr_1.35fr_1fr] items-end gap-3 sm:gap-5 lg:h-[min(76svh,44rem)]">
-            <div className="arch settle h-[62%] [--s:0.12s]"><Photo src="coffee" priority sizes="(min-width: 1024px) 26vw, 40vw" focus="66% 50%" /></div>
+            <div className="arch settle h-[62%] [--s:0.12s]"><Photo src="coffee" frame={0.4} priority sizes="(min-width: 1024px) 13vw, 40vw" focus="66% 50%" /></div>
             <div className="arch settle h-full" data-anchor><Photo src={images.servicesBanner} alt={images.servicesBanner.startsWith("http") ? "OCRSS services" : undefined} priority sizes="(min-width: 1024px) 40vw, 62vw" /></div>
             <div className="arch settle h-[74%] [--s:0.24s]"><Photo src="table" priority sizes="(min-width: 1024px) 16vw, 28vw" /></div>
           </div>
@@ -52,10 +52,10 @@ export default async function ServicesPage() {
               <li key={s.slug} className={PLACES[i]} data-gather={i % 2 ? "right" : "left"}>
                 <Link href={`/services/${s.slug}`} className={wide ? "grid items-end gap-x-[clamp(2rem,5vw,5rem)] md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" : i ? "block max-md:grid max-md:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] max-md:items-center max-md:gap-5" : "block"}>
                   <div className={wide ? "arch arch-low aspect-[4/3] md:aspect-[1.6/1]" : "arch aspect-[4/4.7]"}>
-                    <Photo src={s.photo} alt="" sizes={wide ? "(min-width: 768px) 58vw, 92vw" : i ? "(min-width: 768px) 38vw, 40vw" : "(min-width: 768px) 38vw, 92vw"} focus={wide ? "50% 60%" : undefined} />
+                    <Photo src={s.photo} alt="" frame={wide ? 1.6 : 0.85} sizes={wide ? "(min-width: 768px) 58vw, 92vw" : i ? "(min-width: 768px) 38vw, 40vw" : "(min-width: 768px) 38vw, 92vw"} focus={wide ? "50% 60%" : undefined} />
                   </div>
                   <div className={wide ? "md:pb-6" : ""}>
-                    <h2 className={`display d3 mt-5 ${wide ? "" : "max-w-[13ch]"}`}><span className="arc">{s.title}</span></h2>
+                    <h2 className={`arch-title display d3 mt-5 ${wide ? "" : "max-w-[13ch]"}`}>{s.title}</h2>
                     <p className="soft mt-1 max-w-[38ch]">{s.short}</p>
                   </div>
                 </Link>

@@ -30,8 +30,8 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
           </div>
         </div>
 
-        <div className="mt-[clamp(4rem,9vw,8rem)] grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_1.1fr_1.5fr]">
-          <div>
+        <div className="mt-[clamp(4rem,9vw,8rem)] grid grid-cols-[0.6fr_1fr] gap-x-6 gap-y-12 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[1.3fr_0.7fr_1.1fr_1.5fr]">
+          <div className="max-md:col-span-2">
             <h2 className="field-label soft">Visit or write</h2>
             <address className="mt-3 space-y-2 not-italic">
               <p><a href={mapsUrl(contact.address)} {...out} className="text-link box-decoration-clone font-normal leading-loose">{keepPostcode(contact.address)}</a></p>
@@ -59,7 +59,7 @@ export default function Footer({ contact }: { contact: SiteContactConfig }) {
               ))}
             </ul>
           </nav>
-          <div>
+          <div className="max-md:col-span-2">
             <NewsletterForm source="footer" />
             <ul className="mt-7 flex gap-3">
               {SOCIAL.map((s) => (

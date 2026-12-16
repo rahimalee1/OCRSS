@@ -23,12 +23,12 @@ export default function StoryLink({ story, size = "small", shape = "tall", headi
     <article data-gather={priority ? undefined : size === "small" ? "right" : "left"}>
       <Link href={`/blog/${story.slug}`} className={layout}>
         <div className={`arch ${SHAPES[feature ? "wide" : shape]} ${size === "small" ? "" : priority ? "settle" : "drift"} ${flip ? "lg:order-last" : ""}`}>
-          <Photo src={story.photo} alt="" priority={priority} sizes={sizes} />
+          <Photo src={story.photo} alt="" frame={size === "card" && shape === "tall" ? 0.82 : undefined} priority={priority} sizes={sizes} />
         </div>
         <div className={size === "card" ? "mt-6" : feature ? "lg:pb-4" : ""}>
           <p className="small soft">{story.topic}</p>
-          <Heading className={`story-title display mt-1.5 text-balance ${feature ? "text-[clamp(2rem,3.7vw,3.9rem)] !leading-[0.96]" : shape === "wide" || size === "card" ? "d3 max-w-[20ch]" : "text-[clamp(1.4rem,2.3vw,2.3rem)] !leading-[1.02]"}`}>
-            <span className="arc">{story.title}</span>
+          <Heading className={`arch-title display mt-1.5 text-balance ${feature ? "text-[clamp(2rem,3.7vw,3.9rem)] !leading-[0.96]" : shape === "wide" || size === "card" ? "d3 max-w-[20ch]" : "text-[clamp(1.4rem,2.3vw,2.3rem)] !leading-[1.02]"}`}>
+            {story.title}
           </Heading>
           {size !== "small" && <p className="soft mt-3 max-w-[52ch]">{story.excerpt}</p>}
         </div>

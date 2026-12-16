@@ -13,9 +13,9 @@ export const metadata: Metadata = pageMeta({
 
 /** Two wide and five tall windows on a shifting baseline, so the page never settles into a card grid. */
 const PLACES: [string, "wide" | "tall"][] = [
-  ["md:col-span-7", "wide"], ["md:col-span-5 md:mt-28", "tall"],
+  ["md:col-span-7 md:self-end", "wide"], ["md:col-span-5", "tall"],
   ["md:col-span-4", "tall"], ["md:col-span-4 md:mt-20", "tall"], ["md:col-span-4 md:mt-8", "tall"],
-  ["md:col-span-5", "tall"], ["md:col-span-7 md:mt-32", "wide"],
+  ["md:col-span-5", "tall"], ["md:col-span-7 md:self-end", "wide"],
 ];
 
 export default function BlogPage() {
