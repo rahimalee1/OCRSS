@@ -1,113 +1,88 @@
-import { Metadata } from "next";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
-import AboutCTA from "@/components/About/CTA";
-import PurposesGrid from "@/components/About/PurposesGrid";
-import HeroSub from "@/components/SharedComponent/HeroSub";
 import { getSiteImages } from "@/app/lib/site-images";
+import PageHero from "@/components/sections/PageHero";
+import Photo from "@/components/ui/Photo";
+import SheetButton from "@/components/ui/SheetButton";
+import { FACTS, PURPOSES } from "@/content/services";
+import { INCORPORATION_NO, pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "About Us | OCRSS",
-};
-
-export const dynamic = "force-dynamic";
+export const metadata: Metadata = pageMeta({
+  title: "About the society",
+  description:
+    "OCRSS is a non-profit society in Vancouver, founded in 2024, that helps Oromo refugees, immigrants and other newcomers settle, learn and take part in British Columbia.",
+  path: "/about",
+});
 
 export default async function AboutPage() {
-  const siteImages = await getSiteImages();
+  const images = await getSiteImages();
   return (
     <main>
-      <HeroSub title="About Us" backgroundImage={siteImages.aboutBanner} />
+      <PageHero
+        title="People first, then paperwork"
+        lead="We are a society of neighbours in Vancouver. We help refugees, immigrants and newcomers settle, study, find work and feel at home."
+        photo={images.aboutBanner}
+        alt="Members of the OCRSS community"
+      />
 
-      {/* Who We Are */}
-      <section className="lg:py-28 py-16 bg-white dark:bg-dark">
-        <div className="container mx-auto lg:max-w-(--breakpoint-xl) px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div data-aos="fade-right">
-              <div className="relative rounded-lg overflow-hidden">
-                <Image
-                  src={siteImages.aboutUs}
-                  alt="OCRSS Community"
-                  width={600}
-                  height={400}
-                  className="w-full h-auto object-cover rounded-lg"
-                  unoptimized={siteImages.aboutUs.startsWith("http")}
-                />
-              </div>
-            </div>
-            <div data-aos="fade-left">
-              <p className="text-primary font-semibold text-sm uppercase tracking-wider mb-2">Who We Are</p>
-              <h2 className="text-3xl md:text-4xl font-bold text-midnight_text dark:text-white mb-6">
-                Building Stronger Communities Every Day
-              </h2>
-              <p className="text-muted dark:text-white/60 text-base mb-6 leading-relaxed">
-                The <strong className="text-midnight_text dark:text-white">Oromo Cultural Resettlement Services Society (OCRSS)</strong> is
-                a registered BC non-profit society dedicated to empowering and
-                advocating for refugees, immigrants, and newcomer communities in British Columbia.
-              </p>
-              <p className="text-muted dark:text-white/60 text-base mb-8 leading-relaxed">
-                Our programs focus on settlement services, education, employment support, community integration,
-                and cultural understanding — ensuring equitable opportunities for all. We work closely with
-                associations, community organizations, and settlement services providers to establish a strong
-                community network.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Link
-                  href="/services"
-                  className="bg-primary text-white px-6 py-3 rounded-md hover:bg-darkprimary transition-colors font-medium"
-                >
-                  Our Services
-                </Link>
-                <Link
-                  href="/contact"
-                  className="border border-primary text-primary px-6 py-3 rounded-md hover:bg-primary hover:text-white transition-colors font-medium"
-                >
-                  Contact Us
-                </Link>
-              </div>
-            </div>
-          </div>
+      <section className="wrap sect grid items-center gap-x-[clamp(2.5rem,7vw,8rem)] gap-y-12 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-labelledby="who">
+        <div className="arch aspect-[4/5.4]" data-gather="left">
+          <Photo src={images.aboutUs} alt={images.aboutUs.startsWith("http") ? "OCRSS community members" : undefined} sizes="(min-width: 768px) 36vw, 62vw" />
         </div>
-      </section>
-
-      {/* Our Mission */}
-      <section className="lg:py-28 py-16 bg-grey dark:bg-darkmode">
-        <div className="container mx-auto lg:max-w-(--breakpoint-xl) px-4">
-          <div className="text-center mb-16">
-            <p className="text-primary font-semibold text-sm uppercase tracking-wider mb-2" data-aos="fade-up">Our Mission</p>
-            <h2 className="text-3xl md:text-4xl font-bold text-midnight_text dark:text-white mb-4" data-aos="fade-up" data-aos-delay="100">
-              What We Stand For
-            </h2>
-            <p className="text-muted dark:text-white/60 text-base max-w-2xl mx-auto" data-aos="fade-up" data-aos-delay="200">
-              Our work is guided by a clear set of principles that shape every program and service we offer
-              to newcomers and communities across British Columbia.
+        <div data-gather="right">
+          <h2 id="who" className="display d2">Who we are</h2>
+          <div className="lead mt-6 max-w-[52ch] space-y-5">
+            <p>
+              The Oromo Cultural Resettlement Services Society, OCRSS for short, was founded in 2024. It is a non-profit
+              incorporated in British Columbia, number {INCORPORATION_NO}.
+            </p>
+            <p>
+              We began with the Oromo community, and our door is open to people of every background. We work with
+              associations, community organizations and settlement agencies, so that when we cannot help with something,
+              we know who can.
             </p>
           </div>
-          <PurposesGrid />
+          <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-5 border-t border-line pt-7">
+            {FACTS.map(([n, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="soft">{label}</dt>
+                <dd className="display d3">{n}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* Stats / Counter */}
-      <section className="py-16 bg-linear-to-r from-primary to-secondary">
-        <div className="container mx-auto lg:max-w-(--breakpoint-xl) px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            <div data-aos="fade-up">
-              <h3 className="text-4xl font-bold text-white mb-2">50+</h3>
-              <p className="text-white/80">Volunteers</p>
-            </div>
-            <div data-aos="fade-up" data-aos-delay="100">
-              <h3 className="text-4xl font-bold text-white mb-2">20+</h3>
-              <p className="text-white/80">Community Events</p>
-            </div>
-            <div data-aos="fade-up" data-aos-delay="200">
-              <h3 className="text-4xl font-bold text-white mb-2">10+</h3>
-              <p className="text-white/80">Programs & Services</p>
-            </div>
+      <section className="bg-ground-2" aria-labelledby="purposes">
+        <div className="wrap sect grid gap-x-[clamp(2rem,6vw,7rem)] gap-y-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]">
+          <div className="lg:sticky lg:top-[calc(var(--nav-h)+2.5rem)] lg:self-start">
+            <h2 id="purposes" className="display d2">What we promised to do</h2>
+            <p className="soft mt-5 max-w-[34ch]">
+              These are the purposes written into our constitution, in short. Everything we run answers to one of them.
+            </p>
+          </div>
+          <dl className="grid gap-x-12 sm:grid-cols-2">
+            {PURPOSES.map(([title, text]) => (
+              <div key={title} className="border-t border-[#a9bd92] py-6" data-gather>
+                <dt className="display d4">{title}</dt>
+                <dd className="soft mt-2">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="statement on-shade" aria-labelledby="join">
+        <Photo src={images.aboutCtaBg} alt="" />
+        <div className="wrap sect text-center">
+          <h2 id="join" className="display d2 mx-auto max-w-[16ch]">Come and stand with us</h2>
+          <p className="lead soft mx-auto mt-5 max-w-[46ch]">Give your time, make a gift, or tell us what you need. Each one makes the shade wider.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <SheetButton sheet="donate" className="btn btn-give">Donate</SheetButton>
+            <Link href="/contact" className="btn btn-line">Talk to us</Link>
           </div>
         </div>
       </section>
-
-      {/* CTA */}
-      <AboutCTA backgroundImage={siteImages.aboutCtaBg} />
     </main>
   );
 }

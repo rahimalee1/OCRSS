@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getSiteContact } from "@/app/lib/site-contact";
+import { getSiteContactFresh } from "@/app/lib/site-contact-store";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const contact = await getSiteContact();
-  return NextResponse.json(contact);
+  return NextResponse.json(await getSiteContactFresh());
 }

@@ -37,14 +37,14 @@ function emailHtml(firstName: string, lastName: string, email: string, amount: s
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.07);">
         <tr>
-          <td style="background:#2cdd9b;padding:28px 32px;">
+          <td style="background:#1f4a1a;padding:28px 32px;">
             <p style="margin:0;font-size:15px;color:#ffffff;font-weight:700;">Oromo Cultural Resettlement Services Society</p>
             <h1 style="margin:6px 0 0;font-size:22px;color:#ffffff;font-weight:700;">New Donation Received</h1>
           </td>
         </tr>
         <tr>
           <td style="padding:16px 32px 0;">
-            <span style="display:inline-block;background:#2cdd9b18;color:#2cdd9b;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">Stripe Payment — Confirmed</span>
+            <span style="display:inline-block;background:#1f4a1a18;color:#1f4a1a;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">Stripe Payment — Confirmed</span>
           </td>
         </tr>
         <tr>

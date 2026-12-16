@@ -1,27 +1,10 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/auth-options";
-import {
-  getDefaultSiteImages,
-  type SiteImagesConfig,
-  type SiteImageKey,
-  getSiteImages,
-} from "@/app/lib/site-images";
-import { saveSiteImagesConfigToCloudinary } from "@/app/lib/site-images-cloudinary";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SITE_IMAGE_KEYS, SITE_IMAGES_TAG, saveSiteImage, type SiteImageKey } from "@/app/lib/site-images";
 import { getAdminEmail } from "@/app/lib/admin-credentials";
 import { getCloudinary } from "@/app/lib/cloudinary";
-const VALID_KEYS: SiteImageKey[] = [
-  "homeHero",
-  "donateBanner",
-  "aboutBanner",
-  "aboutUs",
-  "aboutCtaBg",
-  "servicesBanner",
-  "contactBanner",
-  "contactFormImage",
-  "eventsBanner",
-  "volunteerBg",
-];
 
 export async function POST(request: Request) {
   try {
@@ -38,7 +21,7 @@ export async function POST(request: Request) {
     const key = formData.get("key") as string | null;
     const file = formData.get("file") as File | null;
 
-    if (!key || !VALID_KEYS.includes(key as SiteImageKey)) {
+    if (!key || !SITE_IMAGE_KEYS.includes(key as SiteImageKey)) {
       return NextResponse.json(
         { error: "Invalid or missing image key." },
         { status: 400 }
@@ -75,9 +58,9 @@ export async function POST(request: Request) {
       uploadStream.end(buffer);
     });
 
-    const current = await getSiteImages();
-    const fullConfig: SiteImagesConfig = { ...current, [key]: uploadResult.secure_url };
-    await saveSiteImagesConfigToCloudinary(fullConfig);
+    const fullConfig = await saveSiteImage(key as SiteImageKey, uploadResult.secure_url);
+    revalidateTag(SITE_IMAGES_TAG);
+    revalidatePath("/", "layout");
     return NextResponse.json({ url: uploadResult.secure_url, key, config: fullConfig });
   } catch (err) {
     console.error("Upload error:", err);

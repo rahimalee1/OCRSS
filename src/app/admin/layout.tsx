@@ -4,6 +4,8 @@ import Link from "next/link";
 import { authOptions } from "@/app/api/auth/auth-options";
 import { getAdminEmail } from "@/app/lib/admin-credentials";
 
+export const metadata = { title: "Admin", robots: { index: false, follow: false } };
+
 async function AdminLayout({
   children,
 }: {
@@ -19,8 +21,8 @@ async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-grey dark:bg-dark pt-36 md:pt-44 lg:pt-48" style={{ paddingTop: "max(9rem, var(--nav-h, 12rem))" }}>
-      <div className="container mx-auto lg:max-w-(--breakpoint-xl) px-4 py-8">
+    <main>
+      <div className="wrap py-8">
         <nav className="flex items-center gap-4 mb-8 pb-4 border-b border-border dark:border-dark_border">
           <Link
             href="/admin"
@@ -43,7 +45,7 @@ async function AdminLayout({
         </nav>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 

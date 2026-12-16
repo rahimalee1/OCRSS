@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/auth-options";
-import { getDefaultSiteContact, type SiteContactConfig, setSiteContact } from "@/app/lib/site-contact";
+import { revalidatePath, revalidateTag } from "next/cache";
+import type { SiteContactConfig } from "@/app/lib/site-contact";
+import { SITE_CONTACT_TAG, saveSiteContact } from "@/app/lib/site-contact-store";
 import { getAdminEmail } from "@/app/lib/admin-credentials";
 
 const VALID_KEYS: (keyof SiteContactConfig)[] = ["email", "phone", "address"];
@@ -27,9 +29,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No valid fields provided." }, { status: 400 });
     }
 
-    const defaults = getDefaultSiteContact();
-    setSiteContact(filtered);
-    const merged: SiteContactConfig = { ...defaults, ...filtered };
+    const merged = await saveSiteContact(filtered);
+    revalidateTag(SITE_CONTACT_TAG);
+    revalidatePath("/", "layout");
 
     return NextResponse.json({ success: true, data: merged });
   } catch (err) {

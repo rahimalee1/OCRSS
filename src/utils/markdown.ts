@@ -1,61 +1,45 @@
 import fs from "fs";
+import path from "path";
 import matter from "gray-matter";
-import { join } from "path";
+import { remark } from "remark";
+import html from "remark-html";
 
-const postsDirectory = join(process.cwd(), "markdown/blog");
+const DIR = path.join(process.cwd(), "markdown/blog");
 
-export function getPostSlugs() {
-  return fs.readdirSync(postsDirectory);
+export interface Story {
+  slug: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  photo: string;
+  author: string;
 }
 
-export function getPostBySlug(slug: string, fields: string[] = []) {  
-  const realSlug = slug.replace(/\.mdx$/, "");
-  const fullPath = join(postsDirectory, `${realSlug}.mdx`);
-  const fileContents = fs.readFileSync(fullPath, "utf8");
-  const { data, content } = matter(fileContents);
-
-  type Items = {
-    // [key: string]: string;
-    [key: string]: string | object;
+function read(slug: string) {
+  const { data, content } = matter(fs.readFileSync(path.join(DIR, `${slug}.mdx`), "utf8"));
+  const story: Story = {
+    slug,
+    title: data.title,
+    excerpt: data.excerpt,
+    // YAML turns an unquoted date into a Date object.
+    date: data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date),
+    photo: data.photo,
+    author: data.author ?? "OCRSS Team",
   };
-
-  const items: any = {};
-
-  function processImages(content: string) {
-    // You can modify this function to handle image processing
-    // For example, replace image paths with actual HTML image tags
-    return content.replace(/!\[.*?\]\((.*?)\)/g, '<img src="$1" alt="" />');
-  }
-
-  // Ensure only the minimal needed data is exposed
-  fields.forEach((field) => {
-    if (field === "slug") {
-      items[field] = realSlug;
-    }
-    if (field === "content") {
-      // You can modify the content here to include Images
-      items[field] = processImages(content);
-    }
-
-    if (field === "metadata") {
-      // Include metadata, including the image information
-      items[field] = { ...data, coverImage: data.coverImage || null };
-    }
-
-    if (typeof data[field] !== "undefined") {
-      items[field] = data[field];
-    }
-  });
-
-  return items;
+  return { story, content };
 }
 
-export function getAllPosts(fields: string[] = []) {
-  const slugs = getPostSlugs();
-  const posts = slugs
-    .map((slug) => getPostBySlug(slug, fields))
-    // sort posts by date in descending order
-    .sort((post1, post2) => (post1.date > post2.date ? -1 : 1));
+const slugs = () => fs.readdirSync(DIR).filter((f) => f.endsWith(".mdx")).map((f) => f.replace(/\.mdx$/, ""));
 
-  return posts;
+/** Newest first. */
+export const getStories = (): Story[] =>
+  slugs().map((s) => read(s).story).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+
+/** The story with its body as HTML, or null when there is no such file. */
+export async function getStory(slug: string) {
+  if (!slugs().includes(slug)) return null;
+  const { story, content } = read(slug);
+  // The page prints the title itself, so a repeated title at the top of the file is dropped.
+  const body = await remark().use(html).process(content.replace(/^\s*# [^\n]*\n/, ""));
+  return { ...story, html: body.toString() };
 }

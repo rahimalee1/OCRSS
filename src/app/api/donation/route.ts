@@ -105,7 +105,7 @@ export async function POST(request: Request) {
         `"Oromo Cultural" <${process.env.SMTP_USER || "no-reply@example.com"}>`,
       to: process.env.DONATION_TO_EMAIL || process.env.SMTP_USER,
       subject: "💚 New Donation Submission",
-      html: emailHtml("New Donation Submission", "Donation Form", "#2cdd9b", rows),
+      html: emailHtml("New Donation Submission", "Donation Form", "#1f4a1a", rows),
     } as any));
 
     return NextResponse.json({ ok: true });

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getSiteImages } from "@/app/lib/site-images";
+import { getSiteImagesFresh } from "@/app/lib/site-images";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const images = await getSiteImages();
-  return NextResponse.json(images);
+  return NextResponse.json(await getSiteImagesFresh());
 }

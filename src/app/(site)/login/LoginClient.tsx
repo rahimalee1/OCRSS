@@ -3,15 +3,13 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import toast from "react-hot-toast";
+import Mark from "@/components/brand/Mark";
 
-const inputClass =
-  "w-full rounded-lg border border-border dark:border-dark_border bg-white dark:bg-dark px-4 py-3 text-base text-midnight_text dark:text-white placeholder:text-gray-400 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = "input";
 
-const btnPrimary =
-  "w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#00180f] text-white font-semibold px-4 py-3 text-base hover:bg-[#0d1410] transition-colors";
+const btnPrimary = "btn btn-solid w-full";
 
-const btnSecondary =
-  "w-full inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[#00180f] bg-white text-[#00180f] font-semibold px-4 py-3 text-base hover:bg-[#00180f]/5 transition-colors dark:bg-transparent dark:text-white dark:hover:bg-[#00180f]/10";
+const btnSecondary = "btn btn-line w-full";
 
 export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
   const [email, setEmail] = useState("");
@@ -57,19 +55,20 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
 
   return (
     <div className="flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-white dark:bg-darkmode rounded-xl border border-border dark:border-dark_border shadow-cause-shadow dark:shadow-darkmd overflow-hidden">
-        <div className="p-6 sm:p-8">
+      <div className="w-full max-w-md">
+        <div>
           <div className="flex flex-col items-center w-full">
-            <h1 className="text-2xl font-bold text-midnight_text dark:text-white mb-1">
-              Login
+            <Mark className="mb-6 h-16 w-auto" />
+            <h1 className="display d2">
+              Sign in
             </h1>
-            <p className="text-sm text-muted dark:text-white/60 mb-8 text-center max-w-sm">
-              Sign in with your admin account or use Google.
+            <p className="soft mt-3 mb-8 text-center">
+              Society staff sign in with email. Everyone else can use Google.
             </p>
 
             <form onSubmit={handleCredentialsSubmit} className="w-full space-y-4 mb-6">
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
+                <label htmlFor="email" className="field-label mb-1.5 block">
                   Email
                 </label>
                 <input
@@ -85,7 +84,7 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
                 />
               </div>
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
+                <label htmlFor="password" className="field-label mb-1.5 block">
                   Password
                 </label>
                 <input
@@ -101,14 +100,14 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
                 />
               </div>
               <button type="submit" disabled={loading} className={btnPrimary}>
-                {loading ? "Signing in…" : "Sign in with email"}
+                {loading ? "Signing in..." : "Sign in with email"}
               </button>
             </form>
 
             <div className="w-full flex items-center gap-3 mb-6">
-              <span className="flex-1 h-px bg-border dark:bg-dark_border" />
-              <span className="text-xs text-muted dark:text-white/50">or</span>
-              <span className="flex-1 h-px bg-border dark:bg-dark_border" />
+              <span className="flex-1 h-px bg-border" />
+              <span className="text-xs text-muted">or</span>
+              <span className="flex-1 h-px bg-border" />
             </div>
 
             <button

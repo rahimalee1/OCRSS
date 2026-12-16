@@ -1,30 +1,34 @@
-"use client"
+"use client";
 
-import React, { createContext, useState, ReactNode, Dispatch, SetStateAction } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-// Define types for the context
-interface DonationContextType {
-  isDonationOpen: boolean;
-  setIsDonationOpen: Dispatch<SetStateAction<boolean>>;
+export type SheetName = "donate" | "volunteer" | "member";
+
+interface SheetContextType {
+  sheet: SheetName | null;
+  /** Amount carried from the donation section into the donation form. */
+  amount: string;
+  open: (name: SheetName, amount?: string) => void;
+  close: () => void;
 }
 
-// Create context with type or null
-export const DonationFormContext = createContext<DonationContextType | null>(null);
+const SheetContext = createContext<SheetContextType | null>(null);
 
-// Define the provider props type
-interface DonationProviderProps {
-  children: ReactNode;
+/** Which form (donate, volunteer, member) is open, shared by every button on the site. */
+export function DonationProvider({ children }: { children: ReactNode }) {
+  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [amount, setAmount] = useState("");
+  const open = useCallback((name: SheetName, value = "") => {
+    setAmount(value);
+    setSheet(name);
+  }, []);
+  const close = useCallback(() => setSheet(null), []);
+  const value = useMemo(() => ({ sheet, amount, open, close }), [sheet, amount, open, close]);
+  return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>;
 }
 
-// Create a provider component
-export const DonationProvider: React.FC<DonationProviderProps> = ({ children }) => {
-  const [isDonationOpen , setIsDonationOpen] = useState<boolean>(false);
-
-  return (
-    <DonationFormContext.Provider value={{ isDonationOpen , setIsDonationOpen }}>
-      {children}
-    </DonationFormContext.Provider>
-  );
-};
-
-export default DonationFormContext;
+export function useSheet() {
+  const ctx = useContext(SheetContext);
+  if (!ctx) throw new Error("useSheet must be used inside DonationProvider");
+  return ctx;
+}

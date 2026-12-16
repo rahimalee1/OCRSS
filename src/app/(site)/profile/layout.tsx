@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/app/api/auth/auth-options";
 
+export const metadata = { title: "Profile", robots: { index: false, follow: false } };
+
 export default async function ProfileLayout({
   children,
 }: {
@@ -12,8 +14,6 @@ export default async function ProfileLayout({
     redirect("/login?callbackUrl=/profile");
   }
   return (
-    <div className="pt-32 md:pt-40 lg:pt-44 min-h-screen" style={{ paddingTop: "max(8rem, var(--nav-h, 11rem))" }}>
-      {children}
-    </div>
+    <main className="pt-10">{children}</main>
   );
 }

@@ -1,134 +1,80 @@
-"use client";
-import { useParams } from "next/navigation";
-import { ServiceData } from "@/app/api/data";
-import Volunteer from "@/components/SharedComponent/Volunteer";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon } from "@iconify/react";
-import { FACEBOOK_URL, LINKEDIN_URL, X_URL } from "@/lib/social-links";
+import { notFound } from "next/navigation";
+import LeafList from "@/components/sections/LeafList";
+import PageHero from "@/components/sections/PageHero";
+import Crumbs from "@/components/ui/Crumbs";
+import Icon from "@/components/ui/Icon";
+import JsonLd from "@/components/ui/JsonLd";
+import SheetButton from "@/components/ui/SheetButton";
+import { SERVICES } from "@/content/services";
+import { SITE_URL, pageMeta } from "@/lib/site";
 
-const ServiceDetail = () => {
-  const { slug } = useParams();
-  const service = ServiceData.find((s) => s.slug === slug);
+type Props = { params: Promise<{ slug: string }> };
 
-  if (!service) {
-    return (
-      <div className="pt-44 pb-24 text-center dark:bg-dark">
-        <h2 className="text-2xl font-medium">Service not found</h2>
-        <Link href="/services" className="text-primary mt-4 inline-block hover:underline">
-          Back to all services
-        </Link>
-      </div>
-    );
-  }
+export const dynamicParams = false;
+export const generateStaticParams = () => SERVICES.map(({ slug }) => ({ slug }));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const service = SERVICES.find((s) => s.slug === slug);
+  if (!service) return {};
+  return pageMeta({ title: `${service.title} in Vancouver`, description: `${service.intro} ${service.short}`, path: `/services/${slug}` });
+}
+
+export default async function ServicePage({ params }: Props) {
+  const { slug } = await params;
+  const index = SERVICES.findIndex((s) => s.slug === slug);
+  if (index < 0) notFound();
+  const service = SERVICES[index];
+  const next = SERVICES[(index + 1) % SERVICES.length];
+  const raising = slug === "fundraising-programs";
 
   return (
-    <>
-      <section className="dark:bg-dark pt-44 pb-24">
-        <div className="container mx-auto lg:max-w-(--breakpoint-xl) md:max-w-(--breakpoint-md) px-4">
-          <div className="grid grid-cols-12 gap-8">
-            <div className="lg:col-span-8 col-span-12">
-              <h1 className="text-[40px] leading-tight font-semibold mb-4">
-                {service.title}
-              </h1>
-              <p className="text-lg text-primary font-medium mb-8">
-                {service.subtitle}
-              </p>
-              <p className="text-base text-muted dark:text-white/60 mb-10 leading-relaxed">
-                {service.detail}
-              </p>
+    <main>
+      <JsonLd
+        data={{
+          "@type": "Service",
+          name: service.title,
+          description: service.intro,
+          url: `${SITE_URL}/services/${slug}`,
+          provider: { "@id": `${SITE_URL}/#organization` },
+          areaServed: { "@type": "AdministrativeArea", name: "British Columbia" },
+        }}
+      />
+      <PageHero
+        title={service.title}
+        lead={service.intro}
+        photo={service.photo}
+        layout="left"
+        above={<Crumbs section="Services" href="/services" title={service.title} path={`/services/${slug}`} />}
+      >
+        {raising ? (
+          <SheetButton sheet="donate" className="btn btn-give mt-8">Donate</SheetButton>
+        ) : (
+          <Link href="/contact" className="btn btn-solid mt-8">Ask for help</Link>
+        )}
+      </PageHero>
 
-              <div className="bg-grey dark:bg-darkmode rounded-lg p-8 border border-border dark:border-dark_border">
-                <h3 className="text-xl font-semibold mb-6">What We Provide</h3>
-                <ul className="space-y-4">
-                  {service.points.map((point, idx) => (
-                    <li key={idx} className="flex gap-3 items-start">
-                      <span className="mt-1 shrink-0">
-                        <Icon
-                          icon="solar:check-circle-bold"
-                          width="20"
-                          height="20"
-                          className="text-primary"
-                        />
-                      </span>
-                      <span className="text-base text-muted dark:text-white/70">
-                        {point}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <div className="lg:col-span-4 col-span-12 lg:mt-0 mt-8">
-              <div className="sticky top-36">
-                <h4 className="text-lg font-medium mb-6">All Services</h4>
-                <ul className="flex flex-col gap-2">
-                  {ServiceData.map((s) => (
-                    <li key={s.slug}>
-                      <Link
-                        href={`/services/${s.slug}`}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-md text-base transition-colors duration-200 ${
-                          s.slug === slug
-                            ? "bg-primary/10 text-primary font-medium"
-                            : "text-muted dark:text-white/60 hover:bg-grey dark:hover:bg-darkmode hover:text-primary"
-                        }`}
-                      >
-                        <Icon
-                          icon="solar:arrow-right-linear"
-                          width="16"
-                          height="16"
-                          className="shrink-0"
-                        />
-                        {s.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-10 flex items-center justify-between">
-                  <h5 className="text-lg font-medium">Share</h5>
-                  <div className="flex items-center gap-4">
-                    <Link href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">
-                      <Image
-                        src="/images/icons/icon-facebook.svg"
-                        alt="Facebook"
-                        width={16}
-                        height={16}
-                        className="h-4 w-4"
-                      />
-                    </Link>
-                    <Link href="#">
-                      <Image
-                        src="/images/icons/icon-instagram.svg"
-                        alt="Instagram"
-                        width={16}
-                        height={16}
-                        className="h-4 w-4"
-                      />
-                    </Link>
-                    <Link href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-                      <Image
-                        src="/images/icons/icon-linkedin.svg"
-                        alt="LinkedIn"
-                        width={16}
-                        height={16}
-                        className="h-4 w-4"
-                      />
-                    </Link>
-                    <Link href={X_URL} target="_blank" rel="noopener noreferrer">
-                      <Icon icon="simple-icons:x" className="h-4 w-4" aria-label="X (Twitter)" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section className="wrap sect grid gap-x-[clamp(2.5rem,8vw,9rem)] gap-y-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="lead max-w-[54ch] space-y-6">
+          {service.detail.map((p) => <p key={p}>{p}</p>)}
+        </div>
+        <div>
+          <h2 className="display d3 mb-7">What you can expect</h2>
+          <LeafList items={service.points} />
         </div>
       </section>
-      <Volunteer />
-    </>
-  );
-};
 
-export default ServiceDetail;
+      <nav className="wrap pb-[clamp(2rem,5vw,5rem)]" aria-label="More services">
+        <Link href={`/services/${next.slug}`} className="group flex flex-wrap items-end justify-between gap-6 border-t border-line pt-8">
+          <span>
+            <span className="soft block">Next service</span>
+            <span className="display d2 mt-1 block"><span className="arc">{next.title}</span></span>
+          </span>
+          <span className="go pb-3"><Icon name="arrow" size={44} /></span>
+        </Link>
+      </nav>
+    </main>
+  );
+}

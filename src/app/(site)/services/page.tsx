@@ -1,105 +1,81 @@
-import HeroSub from "@/components/SharedComponent/HeroSub";
-import Volunteer from "@/components/SharedComponent/Volunteer";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Metadata } from "next";
-import { ServiceData } from "@/app/api/data";
-import { Icon } from "@iconify/react";
 import { getSiteImages } from "@/app/lib/site-images";
+import Canopy from "@/components/motion/Canopy";
+import Photo from "@/components/ui/Photo";
+import SheetButton from "@/components/ui/SheetButton";
+import { SERVICES } from "@/content/services";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Our Services | OCRSS",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Settlement services in Vancouver",
+  description:
+    "Help for refugees and newcomers in Vancouver and BC: housing, orientation, interpretation and translation, English classes, Oromo culture, and refugee sponsorship.",
+  path: "/services",
+});
 
-export const dynamic = "force-dynamic";
+/** Seven arches on a shifting baseline, so the page reads as a colonnade and not a card grid. */
+const PLACES = [
+  "md:col-span-5", "md:col-span-4 md:mt-32", "md:col-span-3 md:mt-12",
+  "md:col-span-4 md:mt-10", "md:col-span-5", "md:col-span-3 md:mt-36",
+  "md:col-span-12",
+];
 
-export default async function Page() {
-  const siteImages = await getSiteImages();
+export default async function ServicesPage() {
+  const images = await getSiteImages();
   return (
-    <>
-      <HeroSub title="Our Services" backgroundImage={siteImages.servicesBanner} />
-      <section className="lg:pt-16 lg:pb-28 pt-10 pb-16 dark:bg-dark">
-        <div className="container mx-auto lg:max-w-(--breakpoint-xl) px-4">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="text-3xl font-medium mb-4" data-aos="fade-up">
-              How We Support Our Community
-            </h2>
-            <p
-              className="text-base text-muted dark:text-white/60"
-              data-aos="fade-up"
-              data-aos-delay="100"
-            >
-              Oromo Cultural Resettlement Services Society provides practical
-              services, education, and community programs that help Oromo
-              refugees, immigrants, and other newcomers build a safe, dignified
-              life in British Columbia.
-            </p>
+    <main>
+      <section className="relative overflow-clip">
+        <div className="wrap grid items-end gap-x-[clamp(2rem,4vw,4rem)] gap-y-16 pt-8 lg:min-h-[min(calc(100svh-var(--nav-h)),56rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:pt-16">
+          <div className="relative z-3 lg:pb-[clamp(3rem,6vw,6rem)]">
+            <h1 className="display d1 text-[clamp(3.2rem,8vw,8.4rem)]">Tell us where you are. We start there.</h1>
+            <p className="lead mt-6 max-w-[42ch]">Our services are for Oromo refugees and immigrants, and for newcomers of every background in British Columbia.</p>
+            <Link href="/contact" className="btn btn-solid mt-8">Ask for help</Link>
           </div>
-          <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-8">
-            {ServiceData.map((service, index) => (
-              <Link
-                key={service.slug}
-                href={`/services/${service.slug}`}
-                className="group"
-                data-aos="fade-up"
-                data-aos-delay={index * 100}
-              >
-                <div className="bg-white dark:bg-darkmode rounded-md shadow-cause-shadow dark:shadow-darkmd h-full flex flex-col overflow-hidden transition-transform duration-300 group-hover:-translate-y-2 group-hover:shadow-xl">
-                  <div className="overflow-hidden">
-                    <Image
-                      src={service.image}
-                      alt={service.title}
-                      width={350}
-                      height={250}
-                      className="w-full h-[220px] object-cover group-hover:scale-110 duration-300 scale-[1.01]"
-                    />
-                  </div>
-                  <div className="p-8 flex flex-col flex-1">
-                    <h3 className="text-lg font-bold mb-3 group-hover:text-primary transition-colors duration-300">
-                      {service.title}
-                    </h3>
-                    <p className="text-muted dark:text-white/60 text-sm mb-4">
-                      {service.subtitle}
-                    </p>
-                    <h5 className="text-error group-hover:text-warning text-base font-medium flex gap-3 items-center w-fit mt-auto">
-                      Learn More
-                      <span className="transition-transform duration-300 group-hover:translate-x-1">
-                        <Icon
-                          icon="solar:arrow-right-linear"
-                          width="20"
-                          height="20"
-                        />
-                      </span>
-                    </h5>
-                  </div>
-                </div>
-              </Link>
-            ))}
+          {/* Three arches standing on one ground line, the society's own banner in the middle. */}
+          <div className="grid h-[min(105vw,34rem)] grid-cols-[1fr_1.35fr_1fr] items-end gap-3 sm:gap-5 lg:h-[min(76svh,44rem)]">
+            <div className="arch h-[62%]"><Photo src="coffee" priority sizes="(min-width: 1024px) 26vw, 40vw" focus="66% 50%" /></div>
+            <div className="arch h-full" data-anchor><Photo src={images.servicesBanner} alt={images.servicesBanner.startsWith("http") ? "OCRSS services" : undefined} priority sizes="(min-width: 1024px) 40vw, 62vw" /></div>
+            <div className="arch h-[74%]"><Photo src="table" priority sizes="(min-width: 1024px) 16vw, 28vw" /></div>
           </div>
-          <div className="max-w-3xl mx-auto text-center mt-16">
-            <h3
-              className="text-2xl font-semibold mb-3"
-              data-aos="fade-up"
-            >
-              Our Mission
-            </h3>
-            <p
-              className="text-base text-muted dark:text-white/60"
-              data-aos="fade-up"
-              data-aos-delay="100"
-            >
-              We exist to provide social, educational, employment, and
-              settlement services to Oromo refugees and immigrants, without
-              excluding other cultural communities. We promote cultural understanding and Canadian multiculturalism,
-              seek support to expand opportunities and social development, and
-              work closely with other organizations to build an inclusive,
-              welcoming community in British Columbia.
-            </p>
+        </div>
+        <Canopy variant="page" />
+      </section>
+
+      <section className="wrap sect" aria-label="All services">
+        <ul className="grid gap-x-[clamp(1.5rem,3.5vw,3.5rem)] gap-y-16 md:grid-cols-12 md:gap-y-20">
+          {SERVICES.map((s, i) => {
+            // The last service lies down across the full width and closes the colonnade.
+            const wide = i === SERVICES.length - 1;
+            return (
+              <li key={s.slug} className={PLACES[i]} data-gather={i % 2 ? "right" : "left"}>
+                <Link href={`/services/${s.slug}`} className={wide ? "grid items-end gap-x-[clamp(2rem,5vw,5rem)] md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" : "block"}>
+                  <div className={wide ? "arch arch-low aspect-[4/3] md:aspect-[1.6/1]" : "arch aspect-[4/4.7]"}>
+                    <Photo src={s.photo} alt="" sizes={wide ? "(min-width: 768px) 58vw, 92vw" : "(min-width: 768px) 38vw, 92vw"} focus={wide ? "50% 60%" : undefined} />
+                  </div>
+                  <div className={wide ? "md:pb-6" : ""}>
+                    <h2 className={`display d3 mt-5 ${wide ? "" : "max-w-[13ch]"}`}><span className="arc">{s.title}</span></h2>
+                    <p className="soft mt-1 max-w-[38ch]">{s.short}</p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="wrap pb-[clamp(3rem,7vw,7rem)]" aria-labelledby="not-sure">
+        <div className="grid items-end gap-8 border-t border-line pt-12 md:grid-cols-[1.6fr_1fr]">
+          <h2 id="not-sure" className="display d2 max-w-[16ch]">Not sure which one you need?</h2>
+          <div>
+            <p className="lead soft max-w-[36ch]">Call, write or come by. We will listen first and point you to the right person.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/contact" className="btn btn-solid">Contact us</Link>
+              <SheetButton sheet="volunteer" className="btn btn-line">Offer to help</SheetButton>
+            </div>
           </div>
         </div>
       </section>
-      <Volunteer backgroundImage={siteImages.volunteerBg} />
-    </>
+    </main>
   );
-};
-
+}
