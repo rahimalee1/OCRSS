@@ -1,4 +1,4 @@
-const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "").replace("://www.", "://");
 
 /** Canonical origin. A localhost value (used for local Stripe redirects) must never reach Google. */
 export const SITE_URL =

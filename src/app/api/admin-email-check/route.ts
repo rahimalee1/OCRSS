@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getAdminEmail } from "@/app/lib/admin-credentials";
+import { getAdminStatus } from "@/app/lib/admin-session";
 
+export const dynamic = "force-dynamic";
+
+/** Tells the signed-in visitor whether they are the admin. The admin's address is never sent out. */
 export async function GET() {
-  const adminEmail = await getAdminEmail();
-  return NextResponse.json({ adminEmail });
+  return NextResponse.json({ isAdmin: (await getAdminStatus()) === "admin" });
 }
-

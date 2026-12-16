@@ -1,21 +1,13 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/auth-options";
+import { refuseUnlessAdmin } from "@/app/lib/admin-session";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { SITE_IMAGE_KEYS, SITE_IMAGES_TAG, saveSiteImage, type SiteImageKey } from "@/app/lib/site-images";
-import { getAdminEmail } from "@/app/lib/admin-credentials";
 import { getCloudinary } from "@/app/lib/cloudinary";
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    const adminEmail = await getAdminEmail();
-    if (!session?.user?.email || session.user.email !== adminEmail) {
-      return NextResponse.json(
-        { error: "Unauthorized. Admin access required." },
-        { status: 403 }
-      );
-    }
+    const refused = await refuseUnlessAdmin();
+    if (refused) return refused;
 
     const formData = await request.formData();
     const key = formData.get("key") as string | null;

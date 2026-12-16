@@ -1,16 +1,11 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import bcrypt from "bcryptjs";
-import { authOptions } from "@/app/api/auth/auth-options";
-import { getAdminCredentials, getAdminEmail, updateAdminPasswordHash } from "@/app/lib/admin-credentials";
+import { checkAdminPassword, updateAdminPassword } from "@/app/lib/admin-credentials";
+import { refuseUnlessAdmin } from "@/app/lib/admin-session";
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    const adminEmail = await getAdminEmail();
-    if (!session?.user?.email || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
-    }
+    const refused = await refuseUnlessAdmin();
+    if (refused) return refused;
 
     const body = await request.json();
     const { currentPassword, newPassword } = body as { currentPassword?: string; newPassword?: string };
@@ -19,8 +14,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Current password and new password are required." }, { status: 400 });
     }
 
-    const creds = await getAdminCredentials();
-    const valid = await bcrypt.compare(currentPassword, creds.passwordHash);
+    const valid = await checkAdminPassword(currentPassword);
     if (!valid) {
       return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
     }
@@ -29,8 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "New password must be at least 8 characters." }, { status: 400 });
     }
 
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await updateAdminPasswordHash(newHash);
+    await updateAdminPassword(newPassword);
 
     return NextResponse.json({ success: true });
   } catch (err) {

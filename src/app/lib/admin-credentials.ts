@@ -1,88 +1,102 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { ADMIN_EMAIL } from "./admin-constants";
-import {
-  getAdminCredentialsFromCloudinary,
-  saveAdminCredentialsToCloudinary,
-} from "./admin-credentials-cloudinary";
+import { readJson, writeJson } from "./cloudinary-json";
 
-/** No default — set ADMIN_PASSWORD in .env and Vercel for production. */
-const getInitialPassword = (): string => {
-  const p = process.env.ADMIN_PASSWORD;
-  if (!p || p.trim() === "") {
-    throw new Error(
-      "ADMIN_PASSWORD is not set. Add it to .env (local) and Vercel Environment Variables (production)."
-    );
-  }
-  return p.trim();
-};
+/**
+ * The one admin account. Until the admin changes something it comes from ADMIN_EMAIL and
+ * ADMIN_PASSWORD. After that, the saved copy wins.
+ *
+ * Files in Cloudinary can be downloaded by anyone who has the address, so the saved copy is
+ * encrypted with AUTH_SECRET. If AUTH_SECRET is ever replaced, delete this file in Cloudinary:
+ * sign-in then goes back to ADMIN_EMAIL and ADMIN_PASSWORD.
+ */
+const FILE = "config/admin-account";
+const CACHE_MS = 30_000;
 
 export interface AdminCredentials {
   email: string;
-  passwordHash: string;
-  avatarUrl?: string | null;
+  /** Null while the password still comes from ADMIN_PASSWORD. */
+  passwordHash: string | null;
+  avatarUrl: string | null;
+  /** When the email or password last changed. Older sign-ins stop working. */
+  changedAt: number;
 }
 
-let cachedCreds: AdminCredentials | null = null;
+type Sealed = { v: 1; iv: string; tag: string; data: string };
 
-/** Server-only: get admin credentials from Cloudinary or from env (first run). */
-export async function getAdminCredentials(): Promise<AdminCredentials> {
-  const stored = await getAdminCredentialsFromCloudinary().catch(() => null);
-  if (stored) {
-    cachedCreds = stored;
-    return stored;
+export const normalEmail = (email: string) => email.trim().toLowerCase();
+
+function key() {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) throw new Error("AUTH_SECRET is not set.");
+  return createHash("sha256").update(`admin-account:${secret}`).digest();
+}
+
+function seal(value: AdminCredentials): Sealed {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const data = Buffer.concat([cipher.update(JSON.stringify(value), "utf-8"), cipher.final()]);
+  return { v: 1, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), data: data.toString("base64") };
+}
+
+function unseal(sealed: Sealed): AdminCredentials {
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(sealed.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(sealed.tag, "base64"));
+  const text = Buffer.concat([decipher.update(Buffer.from(sealed.data, "base64")), decipher.final()]);
+  return JSON.parse(text.toString("utf-8"));
+}
+
+let cache: { value: AdminCredentials; at: number } | null = null;
+
+/** Throws when the saved account cannot be read. It never falls back or saves anything by itself. */
+export async function getAdminCredentials({ fresh = false } = {}): Promise<AdminCredentials> {
+  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.value;
+  const sealed = await readJson<Sealed>(FILE, { localOnly: true });
+  let value: AdminCredentials;
+  if (sealed) {
+    value = unseal(sealed);
+  } else {
+    const email = process.env.ADMIN_EMAIL?.trim();
+    if (!email) throw new Error("ADMIN_EMAIL is not set.");
+    value = { email, passwordHash: null, avatarUrl: null, changedAt: 0 };
   }
-  const email = (ADMIN_EMAIL || "").trim();
-  if (!email) {
-    throw new Error(
-      "ADMIN_EMAIL is not set. Add it to .env (local) and Vercel Environment Variables (production)."
-    );
-  }
-  const initialPassword = getInitialPassword();
-  const passwordHash = await bcrypt.hash(initialPassword, 10);
-  const defaultCreds: AdminCredentials = {
-    email,
-    passwordHash,
-    avatarUrl: null,
-  };
-  cachedCreds = defaultCreds;
-  try {
-    await saveAdminCredentialsToCloudinary(defaultCreds);
-  } catch {
-    // Cloudinary not configured or save failed; in-memory only
-  }
-  return defaultCreds;
+  cache = { value, at: Date.now() };
+  return value;
 }
 
-export async function getAdminEmail(): Promise<string> {
-  return (await getAdminCredentials()).email;
+async function update(change: Partial<AdminCredentials>) {
+  const value = { ...(await getAdminCredentials({ fresh: true })), ...change };
+  await writeJson(FILE, seal(value));
+  cache = { value, at: Date.now() };
 }
 
-/** Update admin password; persists to Cloudinary so it survives across requests. */
-export async function updateAdminPasswordHash(newPasswordHash: string): Promise<void> {
-  const creds = await getAdminCredentials();
-  const updated = { ...creds, passwordHash: newPasswordHash };
-  cachedCreds = updated;
-  await saveAdminCredentialsToCloudinary(updated);
+async function matches(creds: AdminCredentials, password: string): Promise<boolean> {
+  if (creds.passwordHash) return bcrypt.compare(password, creds.passwordHash);
+  const original = process.env.ADMIN_PASSWORD?.trim();
+  if (!original) throw new Error("ADMIN_PASSWORD is not set.");
+  const digest = (text: string) => createHash("sha256").update(text).digest();
+  return timingSafeEqual(digest(password), digest(original));
 }
 
-/** Update admin email; persists to Cloudinary. */
-export async function updateAdminEmail(newEmail: string): Promise<void> {
-  const creds = await getAdminCredentials();
-  const updated = { ...creds, email: newEmail };
-  cachedCreds = updated;
-  await saveAdminCredentialsToCloudinary(updated);
+/** The account when the email and password are right, otherwise null. */
+export async function checkAdminLogin(email: string, password: string): Promise<AdminCredentials | null> {
+  const creds = await getAdminCredentials({ fresh: true });
+  if (normalEmail(email) !== normalEmail(creds.email)) return null;
+  return (await matches(creds, password)) ? creds : null;
 }
 
-/** Update admin avatar URL; persists to Cloudinary. */
-export async function updateAdminAvatarUrl(newAvatarUrl: string | null): Promise<void> {
-  const creds = await getAdminCredentials();
-  const updated = { ...creds, avatarUrl: newAvatarUrl };
-  cachedCreds = updated;
-  await saveAdminCredentialsToCloudinary(updated);
+export async function checkAdminPassword(password: string): Promise<boolean> {
+  return matches(await getAdminCredentials({ fresh: true }), password);
 }
 
-export async function verifyAdminPassword(email: string, password: string): Promise<boolean> {
-  const creds = await getAdminCredentials();
-  if (email !== creds.email) return false;
-  return bcrypt.compare(password, creds.passwordHash);
+export async function updateAdminPassword(password: string): Promise<void> {
+  await update({ passwordHash: await bcrypt.hash(password, 12), changedAt: Date.now() });
+}
+
+export async function updateAdminEmail(email: string): Promise<void> {
+  await update({ email: normalEmail(email), changedAt: Date.now() });
+}
+
+export async function updateAdminAvatarUrl(avatarUrl: string | null): Promise<void> {
+  await update({ avatarUrl });
 }

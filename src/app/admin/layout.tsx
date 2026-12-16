@@ -1,8 +1,6 @@
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { authOptions } from "@/app/api/auth/auth-options";
-import { getAdminEmail } from "@/app/lib/admin-credentials";
+import { getAdminStatus } from "@/app/lib/admin-session";
 
 export const metadata = { title: "Admin", robots: { index: false, follow: false } };
 
@@ -11,13 +9,10 @@ async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) {
-    redirect("/login?callbackUrl=/admin");
-  }
-  const adminEmail = await getAdminEmail();
-  if (session.user.email !== adminEmail) {
-    redirect("/");
+  const status = await getAdminStatus();
+  if (status !== "admin") {
+    const error = { "signed-out": "", expired: "Expired", "not-admin": "NotAdmin", unavailable: "Unavailable" }[status];
+    redirect(`/login?callbackUrl=/admin${error && `&error=${error}`}`);
   }
 
   return (

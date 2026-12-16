@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import bcrypt from "bcryptjs";
 import { put } from "@vercel/blob";
-import { authOptions } from "@/app/api/auth/auth-options";
-import { getAdminCredentials, getAdminEmail, updateAdminAvatarUrl } from "@/app/lib/admin-credentials";
+import { checkAdminPassword, updateAdminAvatarUrl } from "@/app/lib/admin-credentials";
+import { refuseUnlessAdmin } from "@/app/lib/admin-session";
 import { getCloudinary } from "@/app/lib/cloudinary";
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    const adminEmail = await getAdminEmail();
-    if (!session?.user?.email || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
-    }
+    const refused = await refuseUnlessAdmin();
+    if (refused) return refused;
 
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) {
@@ -30,8 +25,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Current password is required." }, { status: 400 });
     }
 
-    const creds = await getAdminCredentials();
-    const ok = await bcrypt.compare(currentPassword, creds.passwordHash);
+    const ok = await checkAdminPassword(currentPassword);
     if (!ok) {
       return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
     }

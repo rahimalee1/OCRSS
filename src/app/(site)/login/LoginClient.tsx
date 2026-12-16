@@ -2,7 +2,6 @@
 
 import { signIn } from "next-auth/react";
 import { useState } from "react";
-import toast from "react-hot-toast";
 import Mark from "@/components/brand/Mark";
 
 const inputClass = "input";
@@ -11,46 +10,48 @@ const btnPrimary = "btn btn-solid w-full";
 
 const btnSecondary = "btn btn-line w-full";
 
-export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
+const withNotice = (path: string) => `${path}${path.includes("?") ? "&" : "?"}signed_in=1`;
+
+export default function LoginClient({ next, message }: { next: string | null; message: string | null }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [problem, setProblem] = useState(message);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      toast.error("Please enter email and password.");
+      setProblem("Enter your email and password.");
       return;
     }
     setLoading(true);
+    setProblem(null);
     try {
-      const url = callbackUrl.includes("?") ? `${callbackUrl}&signed_in=1` : `${callbackUrl}?signed_in=1`;
-      const res = await signIn("credentials", {
-        email: email.trim(),
-        password,
-        callbackUrl: url,
-        redirect: false,
-      });
-      if (res?.error) {
-        toast.error("Invalid email or password.");
+      const res = await signIn("credentials", { email: email.trim(), password, redirect: false });
+      if (res?.ok && !res.error) {
+        // Stay on this address, where the sign-in was just stored.
+        window.location.assign(withNotice(next ?? "/admin"));
         return;
       }
-      if (res?.url) {
-        window.location.href = res.url;
-        return;
-      }
-      toast.error("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+      setProblem(
+        res?.error === "CredentialsSignin"
+          ? "That email and password do not match. Check both and try again."
+          : "Sign-in could not be checked just now. Please try again in a minute."
+      );
+    } catch {
+      setProblem("The site could not be reached. Check your connection and try again.");
     }
+    setLoading(false);
   };
 
   const handleGoogle = () => {
     setLoadingGoogle(true);
-    toast.loading("Redirecting to Google…");
-    const url = callbackUrl.includes("?") ? `${callbackUrl}&signed_in=1` : `${callbackUrl}?signed_in=1`;
-    signIn("google", { callbackUrl: url });
+    signIn("google", { callbackUrl: withNotice(next ?? "/profile") }).catch(() => {
+      setLoadingGoogle(false);
+      setProblem("Google sign-in could not start. Check your connection and try again.");
+    });
   };
 
   return (
@@ -66,7 +67,13 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
               Society staff sign in with email. Everyone else can use Google.
             </p>
 
-            <form onSubmit={handleCredentialsSubmit} className="w-full space-y-4 mb-6">
+            {problem && (
+              <p role="alert" className="mb-6 w-full rounded-2xl border border-error px-4 py-3 text-error">
+                {problem}
+              </p>
+            )}
+
+            <form noValidate onSubmit={handleCredentialsSubmit} className="w-full space-y-4 mb-6">
               <div>
                 <label htmlFor="email" className="field-label mb-1.5 block">
                   Email
@@ -90,7 +97,7 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
                 <input
                   id="password"
                   name="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -98,6 +105,10 @@ export default function LoginClient({ callbackUrl }: { callbackUrl: string }) {
                   className={inputClass}
                   disabled={loading}
                 />
+                <label className="mt-3 flex w-fit cursor-pointer items-center gap-2.5">
+                  <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} className="size-5 accent-leaf" />
+                  Show password
+                </label>
               </div>
               <button type="submit" disabled={loading} className={btnPrimary}>
                 {loading ? "Signing in..." : "Sign in with email"}

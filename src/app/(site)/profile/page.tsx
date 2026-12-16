@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,7 +16,7 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changing, setChanging] = useState(false);
-  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [emailPassword, setEmailPassword] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
@@ -26,20 +26,12 @@ export default function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const userEmail = session?.user?.email ?? null;
-  const isAdmin = useMemo(() => !!adminEmail && userEmail !== null && userEmail === adminEmail, [adminEmail, userEmail]);
 
   useEffect(() => {
-    fetch("/api/site-contact") // cheap existing request warms up; ignore errors
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    // Get current admin email so the admin can change it later.
     fetch("/api/admin-email-check")
       .then((res) => res.json())
-      .then((data) => setAdminEmail(typeof data?.adminEmail === "string" ? data.adminEmail : null))
-      .catch(() => setAdminEmail(null));
+      .then((data) => setIsAdmin(data?.isAdmin === true))
+      .catch(() => setIsAdmin(false));
   }, []);
 
   if (status === "loading") {
@@ -108,7 +100,6 @@ export default function ProfilePage() {
         return;
       }
       toast.success("Email updated. Please sign in with your new email.");
-      setAdminEmail(data.email ?? newAdminEmail.trim());
       setEmailPassword("");
       setNewAdminEmail("");
       await signOut({ callbackUrl: "/login" });

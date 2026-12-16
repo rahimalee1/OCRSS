@@ -1,7 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { getAdminCredentials, verifyAdminPassword } from "@/app/lib/admin-credentials";
+import { checkAdminLogin, getAdminCredentials } from "@/app/lib/admin-credentials";
 
 // Avoid NEXTAUTH_URL warning in development
 if (!process.env.NEXTAUTH_URL && process.env.NODE_ENV === "development") {
@@ -23,16 +23,14 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
-        const email = credentials.email.trim();
-        const ok = await verifyAdminPassword(email, credentials.password);
-        if (!ok) return null;
-        const admin = await getAdminCredentials();
-        return {
-          id: "admin",
-          email,
-          name: "Admin",
-          image: admin.avatarUrl ?? null,
-        };
+        let admin;
+        try {
+          admin = await checkAdminLogin(credentials.email, credentials.password);
+        } catch (err) {
+          console.error("Sign-in could not be checked:", err);
+          throw new Error("Unavailable");
+        }
+        return admin && { id: "admin", email: admin.email, name: "Admin", image: admin.avatarUrl };
       },
     }),
   ],
@@ -45,6 +43,7 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name;
         token.picture = user.image;
         token.provider = account?.provider ?? "credentials";
+        token.signedInAt = Date.now();
       }
       return token;
     },
@@ -53,12 +52,14 @@ export const authOptions: NextAuthOptions = {
         session.user.email = token.email ?? session.user.email;
         session.user.name = token.name ?? session.user.name;
         session.user.image = token.picture ?? session.user.image;
-        (session as { provider?: string }).provider = token.provider as string | undefined;
-        // For credentials users, always use latest email and avatar from storage so profile updates without refresh
+        Object.assign(session, { provider: token.provider, signedInAt: token.signedInAt });
+        // The admin sees a new email or picture straight away. An outage must not sign them out.
         if (token.provider === "credentials") {
-          const admin = await getAdminCredentials();
-          session.user.email = admin.email;
-          session.user.image = admin.avatarUrl ?? session.user.image;
+          const admin = await getAdminCredentials().catch(() => null);
+          if (admin) {
+            session.user.email = admin.email;
+            session.user.image = admin.avatarUrl ?? session.user.image;
+          }
         }
       }
       return session;
@@ -66,5 +67,6 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
 };

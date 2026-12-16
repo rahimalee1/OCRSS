@@ -1,20 +1,15 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/auth-options";
+import { refuseUnlessAdmin } from "@/app/lib/admin-session";
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { SiteContactConfig } from "@/app/lib/site-contact";
 import { SITE_CONTACT_TAG, saveSiteContact } from "@/app/lib/site-contact-store";
-import { getAdminEmail } from "@/app/lib/admin-credentials";
 
 const VALID_KEYS: (keyof SiteContactConfig)[] = ["email", "phone", "address"];
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    const adminEmail = await getAdminEmail();
-    if (!session?.user?.email || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: "Unauthorized. Admin access required." }, { status: 403 });
-    }
+    const refused = await refuseUnlessAdmin();
+    if (refused) return refused;
 
     const body = (await request.json()) as Partial<SiteContactConfig>;
 
