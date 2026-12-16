@@ -39,9 +39,8 @@ export default async function Home() {
           <div className="hero-copy">
             <h1 className="display d1"><Words as="rise" text="Everyone has a place under the Odaa." /></h1>
             <p className="lead mt-7 max-w-[46ch]">
-              The Odaa is the great tree where Oromo people gather. We are the Oromo Cultural Resettlement Services
-              Society, and in Vancouver we help Oromo refugees, immigrants and other newcomers find a home, a language
-              and a community.
+              The Odaa is the great tree where Oromo people gather. In Vancouver, we help Oromo refugees, immigrants and
+              other newcomers find a home, a language and a community.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <SheetButton sheet="donate" className="btn btn-give">Donate</SheetButton>
@@ -89,7 +88,7 @@ export default async function Home() {
             <h2 id="events-title" className="display d3">Where people are gathering</h2>
             <Link href="/events" className="go">All events <Icon name="arrow" /></Link>
           </div>
-          <Link href={`/events/${next.slug}`} className="flood mt-8 block border-y border-line py-[clamp(1.5rem,3vw,3rem)]" data-gather="right">
+          <Link href={`/events/${next.slug}`} className="flood mt-8 block py-[clamp(1.5rem,3vw,3rem)]" data-gather="right">
             <span className="display d1 block text-forest"><span className="arc !block w-fit max-w-full">{next.when}</span></span>
             <span className="mt-6 grid gap-x-10 gap-y-3 md:grid-cols-[1fr_1.2fr_1.6fr]">
               <span className="display d4">{next.title}, {next.time}</span>

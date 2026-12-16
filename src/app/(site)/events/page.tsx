@@ -35,7 +35,7 @@ export default async function EventsPage() {
       <section className="wrap pt-[clamp(3.5rem,6vw,5.5rem)]" aria-labelledby="now">
         <h2 id="now" className="display d3">On now</h2>
         {currentEvents().map((e) => (
-          <Link key={e.slug} href={`/events/${e.slug}`} className="flood mt-6 block border-y border-line py-[clamp(1.5rem,3vw,3rem)]">
+          <Link key={e.slug} href={`/events/${e.slug}`} className="flood mt-6 block py-[clamp(1.5rem,3vw,3rem)]">
             <span className="display d1 block text-forest"><span className="arc !block w-fit max-w-full">{e.when}</span></span>
             <span className="mt-6 grid gap-x-10 gap-y-3 md:grid-cols-[1fr_1.2fr_1.6fr]">
               <span className="display d4">{e.title}, {e.time}</span>

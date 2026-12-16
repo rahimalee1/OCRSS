@@ -72,7 +72,7 @@ interface Leaf {
   px: number; py: number; pr: number;
 }
 /** A leaf that has let go of its branch. */
-interface Loose { x: number; y: number; a: number; len: number; c: number; born: number; fall: number; phase: number }
+interface Loose { x: number; y: number; a: number; len: number; c: number; born: number; fall: number; phase: number; life: number }
 interface Twig { pts: [number, number][]; w: number; order: number; depth: number }
 
 function rng(seed: number) {
@@ -181,6 +181,18 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
     let art: HTMLCanvasElement[] = [];
     let loose: Loose[] = [];
     let nextDrop = 1.2;
+    let drawn = 0;
+    let words: { l: number; t: number; r: number; b: number }[] = [];
+
+    /** Where the words and buttons stand, so a falling leaf can fade before it reaches them. */
+    function findWords() {
+      const box = canvas!.getBoundingClientRect();
+      words = [...(canvas!.parentElement?.querySelectorAll("h1 > span, h2, p, dl, form, .btn, .text-link") ?? [])].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { l: r.left - box.left - 34, t: r.top - box.top - 46, r: r.right - box.left + 34, b: r.bottom - box.top + 10 };
+      });
+    }
+    const nearWords = (x: number, y: number) => words.some((k) => x > k.l && x < k.r && y > k.t && y < k.b);
 
     /** Now and then a leaf lets go, and more do while the page is scrolled. */
     function shed(t: number) {
@@ -188,17 +200,20 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       if (t < nextDrop || loose.length >= (phone ? 7 : 22) || !scene.leaves.length) return;
       nextDrop = t + ((phone ? 1.5 : 0.5) * (0.5 + Math.random())) / (1 + gust * 3);
       const from = scene.leaves[Math.floor(Math.random() * scene.leaves.length)];
-      if (from.x < 0 || from.x > w || from.y < 0) return;
-      loose.push({ x: from.x, y: from.y, a: from.a, len: from.len * 0.85, c: from.c, born: t, fall: 34 + Math.random() * 34, phase: Math.random() * 6 });
+      // Measured once the opening has settled, and again after a change of size.
+      if (!words.length) findWords();
+      if (from.x < 0 || from.x > w || from.y < 0 || nearWords(from.x, from.y)) return;
+      loose.push({ x: from.x, y: from.y, a: from.a, len: from.len * 0.85, c: from.c, born: t, fall: 34 + Math.random() * 34, phase: Math.random() * 6, life: 1 });
     }
 
     function drawLoose(t: number) {
       loose = loose.filter((leaf) => {
         const age = t - leaf.born;
         const y = leaf.y + leaf.fall * age + 6 * Math.sin(age * 2.2 + leaf.phase);
-        const fade = Math.min(1, (h - y) / 90, Math.max(0, 1 - (age - 11) / 2));
-        if (fade <= 0) return false;
         const x = leaf.x - age * 9 + Math.sin(age * 1.35 + leaf.phase) * 34;
+        if (leaf.life < 1 || nearWords(x, y)) leaf.life -= Math.min(0.1, t - drawn) * 2.2;
+        const fade = Math.min(leaf.life, (h - y) / 90, Math.max(0, 1 - (age - 11) / 2));
+        if (fade <= 0) return false;
         const angle = leaf.a + Math.sin(age * 1.35 + leaf.phase) * 0.9 + age * 0.25;
         // Turning on its long side as it falls: the leaf narrows and opens again.
         const turn = 0.35 + 0.65 * Math.abs(Math.cos(age * 1.7 + leaf.phase));
@@ -210,6 +225,7 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
         return true;
       });
       ctx!.globalAlpha = 1;
+      drawn = t;
     }
     const pointer = { x: -9999, y: -9999 };
 
@@ -324,6 +340,7 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       // The 404 page: the branch is there, most of its leaves are not.
       if (bare) scene.leaves = scene.leaves.filter((_, i) => i % 11 === 0);
       art = sprites(52 * scale * dpr);
+      words = [];
       if (start) draw((performance.now() - start) / 1000, 1);
       play();
     }
