@@ -265,13 +265,24 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
       }
     }
 
-    let skip = false;
+    // Phones draw every other frame, which leaves room for smooth scrolling. Any device that
+    // still falls behind draws one frame fewer again: the leaves drift slowly enough to hide it.
+    let every = 1;
+    let count = 0;
+    let last = 0;
+    let pace = 16.7;
     function frame(now: number) {
       raf = 0;
       if (!start) start = now;
-      // Phones draw every other frame, which leaves room for smooth scrolling.
-      skip = w < 1024 && !skip;
-      if (skip) {
+      if (last) pace += (Math.min(now - last, 60) - pace) * 0.08;
+      last = now;
+      const phone = w < 1024;
+      every = Math.max(every, phone ? 2 : 1);
+      if (pace > 19.5 && every < (phone ? 4 : 3)) {
+        every++;
+        pace = 16.7;
+      }
+      if (count++ % every) {
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -284,7 +295,10 @@ export default function Canopy({ variant = "page", flip = false, bare = false }:
     }
     const play = () => {
       if (still.matches) draw(0, 1);
-      else if (!raf && visible) raf = requestAnimationFrame(frame);
+      else if (!raf && visible) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
     };
 
     function resize() {

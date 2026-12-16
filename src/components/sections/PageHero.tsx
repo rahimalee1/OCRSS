@@ -44,7 +44,7 @@ export default function PageHero({ title, lead, photo, alt, above, children, lay
           {children}
         </div>
         <div className={`arch settle relative z-1 mx-auto h-[min(108vw,34rem)] w-full max-w-[30rem] lg:mx-0 lg:h-[min(72svh,42rem)] lg:max-w-none ${left ? "lg:order-first" : ""}`}>
-          <Photo src={photo} alt={alt} priority frame={0.77} sizes="(min-width: 1024px) 36vw, 62vw" />
+          <Photo src={photo} alt={alt} priority frame={0.77} sizes={`(min-width: 1024px) 36vw, ${bare ? 48 : 62}vw`} />
         </div>
       </div>
       <Canopy variant="page" flip={left} bare={bare} />

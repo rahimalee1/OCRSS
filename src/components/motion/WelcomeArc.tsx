@@ -20,15 +20,25 @@ export default function WelcomeArc() {
     let last = 0;
     let y = scrollY;
     let on = false;
+    let odd = false;
+    let period = 0;
+    // Measuring the line is slow, so it happens once, and again when the display font arrives.
+    const measure = () => {
+      period = text.getComputedTextLength() / REPEAT;
+    };
     const frame = (now: number) => {
+      raf = on ? requestAnimationFrame(frame) : 0;
+      // At this pace every other frame looks the same and leaves more room for scrolling.
+      odd = !odd;
+      if (odd) return;
+      if (!period) measure();
       const dt = Math.min(50, now - last);
       last = now;
-      const period = text.getComputedTextLength() / REPEAT;
       offset = (offset + dt * 0.02 + Math.abs(scrollY - y) * 0.25) % (period || 1);
       y = scrollY;
       path.setAttribute("startOffset", String(-offset));
-      raf = on ? requestAnimationFrame(frame) : 0;
     };
+    document.fonts.ready.then(measure);
     const io = new IntersectionObserver(([e]) => {
       on = e.isIntersecting;
       if (on && !raf) raf = requestAnimationFrame(frame);
