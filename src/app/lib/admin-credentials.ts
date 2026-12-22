@@ -52,22 +52,46 @@ function unseal(sealed: Sealed): AdminCredentials {
   return JSON.parse(text.toString("utf-8"));
 }
 
+/** `at` is when the read began, so a change saved during a read is never taken for an older one. */
 let cache: { value: AdminCredentials; at: number } | null = null;
+let reading: Promise<AdminCredentials> | null = null;
+let failed: { err: unknown; at: number } | null = null;
+const FAILED_MS = 10_000;
 
-/** Throws when the saved account cannot be read. It never falls back or saves anything by itself. */
-export async function getAdminCredentials({ fresh = false } = {}): Promise<AdminCredentials> {
-  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.value;
-  const sealed = await readJson<Sealed>(FILE, { localOnly: true });
-  let value: AdminCredentials;
-  if (sealed) {
-    value = unseal(sealed);
-  } else {
-    const email = process.env.ADMIN_EMAIL?.trim();
-    if (!email) throw new Error("ADMIN_EMAIL is not set.");
-    value = { email, passwordHash: null, avatarUrl: null, changedAt: 0 };
+/**
+ * Throws when the saved account cannot be read. It never falls back or saves anything by itself.
+ * `fresh` always reads. `since` accepts a remembered copy only if it was read at or after that time.
+ */
+export async function getAdminCredentials({ fresh = false, since = 0 } = {}): Promise<AdminCredentials> {
+  if (fresh) return read();
+  const now = Date.now();
+  if (cache && cache.at >= Math.max(since, now - CACHE_MS)) return cache.value;
+  // During an outage, or when Cloudinary's hourly allowance is used up, do not keep asking.
+  if (failed && now - failed.at < FAILED_MS) throw failed.err;
+  if (since) return read();
+  reading ??= read().finally(() => (reading = null));
+  return reading;
+}
+
+async function read(): Promise<AdminCredentials> {
+  const at = Date.now();
+  try {
+    const value = await load();
+    if (!cache || cache.at <= at) cache = { value, at };
+    failed = null;
+    return value;
+  } catch (err) {
+    failed = { err, at };
+    throw err;
   }
-  cache = { value, at: Date.now() };
-  return value;
+}
+
+async function load(): Promise<AdminCredentials> {
+  const sealed = await readJson<Sealed>(FILE, { localOnly: true });
+  if (sealed) return unseal(sealed);
+  const email = process.env.ADMIN_EMAIL?.trim();
+  if (!email) throw new Error("ADMIN_EMAIL is not set.");
+  return { email, passwordHash: null, avatarUrl: null, changedAt: 0 };
 }
 
 /** Whether a request from someone who may not be the admin may still cause a read from Cloudinary. */

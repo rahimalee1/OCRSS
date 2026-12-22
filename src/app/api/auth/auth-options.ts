@@ -54,12 +54,11 @@ export const authOptions: NextAuthOptions = {
       try {
         const verified = (profile as { email_verified?: boolean } | undefined)?.email_verified;
         Object.assign(user, { stamp: await googleStamp(profile?.email, verified) });
-        return true;
       } catch (err) {
-        // Better to ask for another try than to remember the admin as an ordinary visitor.
+        // Without a stamp a visitor is signed in as usual, and the admin is asked to sign in again.
         console.error("Admin account could not be read during Google sign-in:", err);
-        return "/login?error=Unavailable";
       }
+      return true;
     },
     async jwt({ token, user, account }) {
       if (user) {
@@ -68,7 +67,7 @@ export const authOptions: NextAuthOptions = {
         token.picture = user.image;
         token.provider = account?.provider ?? "credentials";
         token.signedInAt = Date.now();
-        token.stamp = (user as { stamp?: string }).stamp ?? "";
+        token.stamp = (user as { stamp?: string }).stamp;
       }
       return token;
     },

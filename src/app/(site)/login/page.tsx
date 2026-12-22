@@ -11,7 +11,7 @@ const MESSAGES: Record<string, string> = {
   Expired: "The admin email or password was changed. Please sign in again.",
   SessionRequired: "Please sign in to continue.",
   AccessDenied: "Google did not give access. Please try again or use email.",
-  SignInAgain: "It has been a while. Please sign in again.",
+  SignInAgain: "Please sign in again.",
   TooManyTries: "Too many wrong passwords. Please wait 15 minutes and try again.",
   Unavailable: "Sign-in could not be checked just now. Please try again in a minute.",
 };
@@ -24,8 +24,14 @@ export default async function LoginPage({
   const { callbackUrl, error } = await searchParams;
   const next = safePath(callbackUrl);
 
+  let problem = error;
   if (!error && (await getServerSession(authOptions))?.user) {
-    redirect(next ?? ((await getAdminStatus()) === "admin" ? "/admin" : "/profile"));
+    if (next) redirect(next);
+    const status = await getAdminStatus();
+    if (status === "admin") redirect("/admin");
+    if (status === "not-admin") redirect("/profile");
+    // The sign-in no longer counts, so show the form and say why.
+    problem = { "signed-out": undefined, "too-old": "SignInAgain", expired: "Expired", unavailable: "Unavailable" }[status];
   }
-  return <LoginClient next={next} message={error ? (MESSAGES[error] ?? TRY_AGAIN) : null} />;
+  return <LoginClient next={next} message={problem ? (MESSAGES[problem] ?? TRY_AGAIN) : null} />;
 }

@@ -5,7 +5,8 @@ import { sendNotice, type Notice } from "./notice";
 const MAX_BODY = 100_000;
 const MAX_FIELD = 5_000;
 // Generous, because people at the society's office or a library share one address.
-const SENDS = 40;
+// It counts all forms together, because donation notices use the same mailbox.
+const SENDS = 60;
 const SENDS_MS = 60 * 60_000;
 
 export const isEmail = (text: string) => text.length <= 254 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(text);
@@ -38,8 +39,8 @@ export function formRoute(options: {
     }
     if (options.required.some((name) => !field(name))) return refuse(options.missing, 400);
     if (!isEmail(field("email"))) return refuse("Please check your email address.", 400);
-    if (!allow(`form:${options.name}:${visitor(request.headers)}`, SENDS, SENDS_MS)) {
-      return refuse("This form was sent many times from your connection. Please try again in an hour, or call us.", 429);
+    if (!allow(`form:${visitor(request.headers)}`, SENDS, SENDS_MS)) {
+      return refuse("Many forms were sent from your connection. Please try again in an hour, or call us.", 429);
     }
     try {
       await sendNotice(options.notice(field));

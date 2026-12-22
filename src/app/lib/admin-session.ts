@@ -32,10 +32,11 @@ export async function getAdminStatus({ fresh = false } = {}): Promise<AdminStatu
   if (token.stamp === undefined || Date.now() - (token.signedInAt ?? 0) > SESSION_SECONDS * 1000) return "too-old";
   if (!token.stamp) return "not-admin";
   try {
+    const asked = Date.now();
     let admin = await getAdminCredentials();
     // Another server may have just saved a change, so a sign-in is not refused on a remembered copy.
-    if (token.stamp === adminStamp(admin) ? fresh : mayReadFresh("recheck")) {
-      admin = await getAdminCredentials({ fresh: true });
+    if (token.stamp === adminStamp(admin) ? fresh : mayReadFresh(`recheck:${token.stamp}`)) {
+      admin = await getAdminCredentials({ since: asked });
     }
     return token.stamp === adminStamp(admin) ? "admin" : "expired";
   } catch (err) {
