@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
-import { checkAdminPassword, updateAdminAvatarUrl } from "@/app/lib/admin-credentials";
-import { refuseUnlessAdmin } from "@/app/lib/admin-session";
+import { updateAdminAvatarUrl } from "@/app/lib/admin-credentials";
+import { confirmPassword, refuseUnlessAdmin, saveFailed } from "@/app/lib/admin-session";
 import { getCloudinary } from "@/app/lib/cloudinary";
 
 export async function POST(request: Request) {
@@ -25,10 +25,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Current password is required." }, { status: 400 });
     }
 
-    const ok = await checkAdminPassword(currentPassword);
-    if (!ok) {
-      return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
-    }
+    const admin = await confirmPassword(request, currentPassword);
+    if (admin instanceof NextResponse) return admin;
 
     const cloudinary = getCloudinary();
     const arrayBuffer = await file.arrayBuffer();
@@ -54,11 +52,10 @@ export async function POST(request: Request) {
       uploadStream.end(buffer);
     });
 
-    await updateAdminAvatarUrl(uploadResult.secure_url);
+    await updateAdminAvatarUrl(admin, uploadResult.secure_url);
     return NextResponse.json({ success: true, url: uploadResult.secure_url });
   } catch (err) {
-    console.error("Admin avatar upload error:", err);
-    return NextResponse.json({ error: "Failed to upload avatar." }, { status: 500 });
+    return saveFailed(err, "Failed to upload avatar.");
   }
 }
 

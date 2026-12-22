@@ -1,31 +1,33 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { toCents } from "@/app/lib/donation";
+import { asText, isEmail } from "@/app/lib/form-route";
+import { allow, visitor } from "@/app/lib/limit";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-02-25.clover",
 });
 
+const MIN_CENTS = 50;
+const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
+
 export async function POST(request: Request) {
+  if (!allow(`checkout:${visitor(request.headers)}`, 15, 60 * 60_000)) {
+    return refuse("The payment page was opened many times from your connection. Please try again in an hour.", 429);
+  }
+  const body = await request.json().catch(() => null);
+  const firstName = asText(body?.firstName).slice(0, 100);
+  const lastName = asText(body?.lastName).slice(0, 100);
+  const email = asText(body?.email);
+  if (!firstName || !email || !body?.amount) return refuse("Please fill in your name, email and amount.", 400);
+  if (!isEmail(email)) return refuse("Please check your email address.", 400);
+
+  const cents = toCents(body.amount);
+  if (cents === null) return refuse("Please enter the amount as a number, for example 25 or 25.50.", 400);
+  if (cents < MIN_CENTS) return refuse("The smallest donation is $0.50 CAD.", 400);
+
   try {
-    const { firstName, lastName, email, amount, anonymous } = await request.json();
-
-    if (!firstName || !email || !amount) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 }
-      );
-    }
-
-    const amountInCents = Math.round(parseFloat(amount) * 100);
-    if (isNaN(amountInCents) || amountInCents < 50) {
-      return NextResponse.json(
-        { error: "Invalid donation amount (minimum $0.50 CAD)" },
-        { status: 400 }
-      );
-    }
-
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
         {
           price_data: {
             currency: "cad",
-            unit_amount: amountInCents,
+            unit_amount: cents,
             product_data: {
               name: "Donation to OCRSS",
               description:
@@ -44,23 +46,13 @@ export async function POST(request: Request) {
           quantity: 1,
         },
       ],
-      metadata: {
-        firstName,
-        lastName: lastName || "",
-        email,
-        amount: String(amount),
-        anonymous: anonymous ? "true" : "false",
-      },
+      metadata: { firstName, lastName, email, anonymous: body.anonymous === true ? "true" : "false" },
       success_url: `${baseUrl}/donate/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/donate/cancel`,
     });
-
     return NextResponse.json({ url: session.url });
-  } catch (error: any) {
-    console.error("Stripe checkout error", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to create checkout session" },
-      { status: 500 }
-    );
+  } catch (err) {
+    console.error("Stripe checkout error", err);
+    return refuse("The payment page could not be opened just now. No card was charged. Please try again later.", 500);
   }
 }

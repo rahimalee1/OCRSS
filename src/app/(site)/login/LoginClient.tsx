@@ -38,7 +38,9 @@ export default function LoginClient({ next, message }: { next: string | null; me
       setProblem(
         res?.error === "CredentialsSignin"
           ? "That email and password do not match. Check both and try again."
-          : "Sign-in could not be checked just now. Please try again in a minute."
+          : res?.error === "TooManyTries"
+            ? "Too many wrong passwords. Please wait 15 minutes and try again."
+            : "Sign-in could not be checked just now. Please try again in a minute."
       );
     } catch {
       setProblem("The site could not be reached. Check your connection and try again.");

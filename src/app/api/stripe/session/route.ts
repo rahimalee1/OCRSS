@@ -1,123 +1,83 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { createTransport } from "nodemailer";
+import { fromCents } from "@/app/lib/donation";
+import { allow, visitor } from "@/app/lib/limit";
+import { sendNotice } from "@/app/lib/notice";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-02-25.clover",
 });
 
-function emailHtml(firstName: string, lastName: string, email: string, amount: string, anonymous: string) {
-  const fullName = [firstName, lastName].filter(Boolean).join(" ") || "N/A";
-  const rows = `
-    <tr>
-      <td style="padding:10px 16px;font-size:13px;color:#6b7280;font-weight:600;width:40%;border-bottom:1px solid #f3f4f6;">Full Name</td>
-      <td style="padding:10px 16px;font-size:14px;color:#111827;border-bottom:1px solid #f3f4f6;">${fullName}</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px;font-size:13px;color:#6b7280;font-weight:600;width:40%;border-bottom:1px solid #f3f4f6;">Email</td>
-      <td style="padding:10px 16px;font-size:14px;color:#111827;border-bottom:1px solid #f3f4f6;">${email}</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px;font-size:13px;color:#6b7280;font-weight:600;width:40%;border-bottom:1px solid #f3f4f6;">Donation Amount</td>
-      <td style="padding:10px 16px;font-size:14px;color:#111827;font-weight:700;border-bottom:1px solid #f3f4f6;">$${amount} CAD</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px;font-size:13px;color:#6b7280;font-weight:600;width:40%;border-bottom:1px solid #f3f4f6;">Payment Status</td>
-      <td style="padding:10px 16px;border-bottom:1px solid #f3f4f6;"><span style="background:#dcfce7;color:#16a34a;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;">PAID ✓</span></td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px;font-size:13px;color:#6b7280;font-weight:600;width:40%;">Anonymous</td>
-      <td style="padding:10px 16px;font-size:14px;color:#111827;">${anonymous === "true" ? "Yes" : "No"}</td>
-    </tr>`;
+const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"/></head>
-<body style="margin:0;padding:0;background:#f9fafb;font-family:Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;padding:32px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.07);">
-        <tr>
-          <td style="background:#1f4a1a;padding:28px 32px;">
-            <p style="margin:0;font-size:15px;color:#ffffff;font-weight:700;">Oromo Cultural Resettlement Services Society</p>
-            <h1 style="margin:6px 0 0;font-size:22px;color:#ffffff;font-weight:700;">New Donation Received</h1>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:16px 32px 0;">
-            <span style="display:inline-block;background:#1f4a1a18;color:#1f4a1a;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;">Stripe Payment — Confirmed</span>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:16px 16px 8px;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="border-radius:8px;overflow:hidden;border:1px solid #f3f4f6;">
-              ${rows}
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:20px 32px;text-align:center;border-top:1px solid #f3f4f6;">
-            <p style="margin:0;font-size:12px;color:#9ca3af;">Payment processed securely via Stripe.</p>
-            <p style="margin:4px 0 0;font-size:12px;color:#9ca3af;">© ${new Date().getFullYear()} Oromo Cultural Resettlement Services Society</p>
-          </td>
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-</body></html>`;
+/** Payments this server has already emailed about. */
+const told = new Set<string>();
+const TOLD = "staff_emailed";
+
+/** Emails staff once per payment. The note on the Stripe payment lets every server know it was done. */
+async function tellStaff(session: Stripe.Checkout.Session) {
+  if (told.has(session.id)) return;
+  told.add(session.id);
+  const payment = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  try {
+    if (payment) {
+      const { metadata } = await stripe.paymentIntents.retrieve(payment);
+      if (metadata?.[TOLD]) return;
+    }
+  } catch (err) {
+    console.error("Could not check whether staff were emailed", err);
+  }
+  const { firstName, lastName, email, anonymous } = session.metadata ?? {};
+  try {
+    await sendNotice({
+      to: process.env.DONATION_TO_EMAIL,
+      subject: "💚 New Donation Received (Payment Confirmed)",
+      title: "New Donation Received",
+      badge: "Stripe Payment: Confirmed",
+      color: "#1f4a1a",
+      footer: "Payment processed securely via Stripe.",
+      sections: [
+        {
+          rows: [
+            ["Full Name", [firstName, lastName].filter(Boolean).join(" ")],
+            ["Email", email || session.customer_email || ""],
+            ["Donation Amount", `$${fromCents(session.amount_total)} ${(session.currency ?? "cad").toUpperCase()}`],
+            ["Payment Status", "PAID ✓"],
+            ["Anonymous", anonymous === "true" ? "Yes" : "No"],
+            ["Stripe Payment", payment ?? session.id],
+          ],
+        },
+      ],
+    });
+  } catch (err) {
+    told.delete(session.id);
+    console.error("Failed to send donation notification email", err);
+    return;
+  }
+  if (payment) {
+    await stripe.paymentIntents
+      .update(payment, { metadata: { [TOLD]: "yes" } })
+      .catch((err) => console.error("Could not note that staff were emailed", err));
+  }
 }
 
-const sentSessions = new Set<string>();
-
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const sessionId = searchParams.get("session_id");
-
-  if (!sessionId) {
-    return NextResponse.json({ error: "Missing session_id" }, { status: 400 });
+  const sessionId = new URL(request.url).searchParams.get("session_id") ?? "";
+  if (!/^cs_(live|test)_\w{10,200}$/.test(sessionId)) return refuse("This donation could not be found.", 400);
+  if (!allow(`donation:${visitor(request.headers)}`, 30, 60 * 60_000)) {
+    return refuse("Too many requests. Please try again later.", 429);
   }
 
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-
-    if (session.payment_status !== "paid") {
-      return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
-    }
-
-    const { firstName, lastName, email, amount, anonymous } = session.metadata || {};
-
-    if (!sentSessions.has(sessionId)) {
-      sentSessions.add(sessionId);
-      try {
-        const transporter = createTransport({
-          host: process.env.SMTP_HOST || "smtpout.secureserver.net",
-          port: Number(process.env.SMTP_PORT) || 465,
-          secure: true,
-          auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS,
-          },
-        });
-
-        await transporter.sendMail(({
-          from: process.env.SMTP_FROM || `"Oromo Cultural" <${process.env.SMTP_USER}>`,
-          to: process.env.DONATION_TO_EMAIL || process.env.SMTP_USER,
-          subject: "💚 New Donation Received (Payment Confirmed)",
-          html: emailHtml(firstName || "", lastName || "", email || session.customer_email || "", amount || "", anonymous || "false"),
-        } as any));
-      } catch (emailErr) {
-        console.error("Failed to send donation notification email", emailErr);
-      }
-    }
-
+    if (session.payment_status !== "paid") return refuse("Payment not completed", 400);
+    await tellStaff(session);
     return NextResponse.json({
-      firstName: firstName || "",
-      lastName: lastName || "",
-      email: email || session.customer_email || "",
-      amount: amount || "",
-      anonymous: anonymous === "true",
+      firstName: session.metadata?.firstName ?? "",
+      amount: fromCents(session.amount_total),
     });
-  } catch (error: any) {
-    console.error("Stripe session error", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (err) {
+    console.error("Stripe session error", err);
+    return refuse("This donation could not be checked just now.", 500);
   }
 }

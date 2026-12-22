@@ -1,6 +1,7 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { readJson, writeJson } from "./cloudinary-json";
+import { allow, forget } from "./limit";
 
 /**
  * The one admin account. Until the admin changes something it comes from ADMIN_EMAIL and
@@ -8,17 +9,22 @@ import { readJson, writeJson } from "./cloudinary-json";
  *
  * Files in Cloudinary can be downloaded by anyone who has the address, so the saved copy is
  * encrypted with AUTH_SECRET. If AUTH_SECRET is ever replaced, delete this file in Cloudinary:
- * sign-in then goes back to ADMIN_EMAIL and ADMIN_PASSWORD.
+ * sign-in then goes back to ADMIN_EMAIL and ADMIN_PASSWORD. If this file is ever deleted, replace
+ * ADMIN_PASSWORD and AUTH_SECRET as well, so that no earlier sign-in is accepted again.
  */
 const FILE = "config/admin-account";
 const CACHE_MS = 30_000;
+const TRIES = 10;
+const TRIES_MS = 15 * 60_000;
+/** Cloudinary allows a limited number of reads an hour. Sign-in tries may use up to this many. */
+const FRESH_READS_PER_HOUR = 120;
 
 export interface AdminCredentials {
   email: string;
   /** Null while the password still comes from ADMIN_PASSWORD. */
   passwordHash: string | null;
   avatarUrl: string | null;
-  /** When the email or password last changed. Older sign-ins stop working. */
+  /** When the email or password last changed. */
   changedAt: number;
 }
 
@@ -64,39 +70,71 @@ export async function getAdminCredentials({ fresh = false } = {}): Promise<Admin
   return value;
 }
 
-async function update(change: Partial<AdminCredentials>) {
-  const value = { ...(await getAdminCredentials({ fresh: true })), ...change };
+/** Shown when a visitor gave the wrong password too often. */
+export class TooManyTries extends Error {}
+/** The account was changed by someone else after the password was checked. */
+export class AccountChanged extends Error {}
+
+const digest = (text: string) => createHash("sha256").update(text).digest();
+
+function originalPassword() {
+  const original = process.env.ADMIN_PASSWORD?.trim();
+  if (!original) throw new Error("ADMIN_PASSWORD is not set.");
+  return original;
+}
+
+/**
+ * Identifies the exact email and password a sign-in was made with. A sign-in is only good while
+ * this stays the same, wherever the change is made: here, or in Vercel's settings.
+ * Server only: never put it in the session that is sent to the browser.
+ */
+export function adminStamp(creds: AdminCredentials): string {
+  const password = creds.passwordHash ?? digest(originalPassword()).toString("base64");
+  return createHmac("sha256", key())
+    .update(JSON.stringify(["sign-in", normalEmail(creds.email), password, creds.changedAt]))
+    .digest("base64url");
+}
+
+/** Saves a change, unless the account is no longer the one that `checked` was read from. */
+async function update(checked: AdminCredentials, change: Partial<AdminCredentials>) {
+  const current = await getAdminCredentials({ fresh: true });
+  if (adminStamp(current) !== adminStamp(checked)) throw new AccountChanged("The admin account has just been changed.");
+  const value = { ...current, ...change };
   await writeJson(FILE, seal(value));
   cache = { value, at: Date.now() };
 }
 
 async function matches(creds: AdminCredentials, password: string): Promise<boolean> {
   if (creds.passwordHash) return bcrypt.compare(password, creds.passwordHash);
-  const original = process.env.ADMIN_PASSWORD?.trim();
-  if (!original) throw new Error("ADMIN_PASSWORD is not set.");
-  const digest = (text: string) => createHash("sha256").update(text).digest();
-  return timingSafeEqual(digest(password), digest(original));
+  return timingSafeEqual(digest(password), digest(originalPassword()));
 }
 
-/** The account when the email and password are right, otherwise null. */
-export async function checkAdminLogin(email: string, password: string): Promise<AdminCredentials | null> {
-  const creds = await getAdminCredentials({ fresh: true });
-  if (normalEmail(email) !== normalEmail(creds.email)) return null;
-  return (await matches(creds, password)) ? creds : null;
+/**
+ * The account when the password (and the email, when given) is right, otherwise null.
+ * `who` is the visitor's address. Throws TooManyTries after too many wrong passwords from there.
+ */
+async function check(password: string, who: string, email?: string): Promise<AdminCredentials | null> {
+  const tries = `password:${who}`;
+  if (!allow(tries, TRIES, TRIES_MS)) throw new TooManyTries("Too many tries.");
+  const creds = await getAdminCredentials({ fresh: allow("fresh-reads", FRESH_READS_PER_HOUR, 60 * 60_000) });
+  // The password is always checked, so the time taken does not tell whether the email is right.
+  const ok = await matches(creds, password);
+  if (!ok || (email !== undefined && normalEmail(email) !== normalEmail(creds.email))) return null;
+  forget(tries);
+  return creds;
 }
 
-export async function checkAdminPassword(password: string): Promise<boolean> {
-  return matches(await getAdminCredentials({ fresh: true }), password);
+export const checkAdminLogin = (email: string, password: string, who: string) => check(password, who, email);
+export const checkAdminPassword = (password: string, who: string) => check(password, who);
+
+export async function updateAdminPassword(checked: AdminCredentials, password: string): Promise<void> {
+  await update(checked, { passwordHash: await bcrypt.hash(password, 12), changedAt: Date.now() });
 }
 
-export async function updateAdminPassword(password: string): Promise<void> {
-  await update({ passwordHash: await bcrypt.hash(password, 12), changedAt: Date.now() });
+export async function updateAdminEmail(checked: AdminCredentials, email: string): Promise<void> {
+  await update(checked, { email: normalEmail(email), changedAt: Date.now() });
 }
 
-export async function updateAdminEmail(email: string): Promise<void> {
-  await update({ email: normalEmail(email), changedAt: Date.now() });
-}
-
-export async function updateAdminAvatarUrl(avatarUrl: string | null): Promise<void> {
-  await update({ avatarUrl });
+export async function updateAdminAvatarUrl(checked: AdminCredentials, avatarUrl: string | null): Promise<void> {
+  await update(checked, { avatarUrl });
 }

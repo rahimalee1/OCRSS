@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkAdminPassword, updateAdminEmail } from "@/app/lib/admin-credentials";
-import { refuseUnlessAdmin } from "@/app/lib/admin-session";
+import { updateAdminEmail } from "@/app/lib/admin-credentials";
+import { confirmPassword, refuseUnlessAdmin, saveFailed } from "@/app/lib/admin-session";
 
 export async function POST(request: Request) {
   try {
@@ -18,16 +18,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
 
-    const ok = await checkAdminPassword(currentPassword);
-    if (!ok) {
-      return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
-    }
-
-    await updateAdminEmail(nextEmail);
+    const admin = await confirmPassword(request, currentPassword);
+    if (admin instanceof NextResponse) return admin;
+    await updateAdminEmail(admin, nextEmail);
     return NextResponse.json({ success: true, email: nextEmail });
   } catch (err) {
-    console.error("Admin email update error:", err);
-    return NextResponse.json({ error: "Failed to update admin email." }, { status: 500 });
+    return saveFailed(err, "Failed to update admin email.");
   }
 }
 

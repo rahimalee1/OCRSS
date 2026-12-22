@@ -26,7 +26,7 @@ export default function AdminContactInfoPage() {
 
   useEffect(() => {
     fetch("/api/site-contact")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => setValues(data))
       .catch(() => toast.error("Failed to load contact info."))
       .finally(() => setLoading(false));

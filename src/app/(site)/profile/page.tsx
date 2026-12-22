@@ -20,6 +20,7 @@ export default function ProfilePage() {
 
   const [emailPassword, setEmailPassword] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [repeatEmail, setRepeatEmail] = useState("");
   const [updatingEmail, setUpdatingEmail] = useState(false);
 
   const [avatarPassword, setAvatarPassword] = useState("");
@@ -87,6 +88,10 @@ export default function ProfilePage() {
       toast.error("Please enter a new email address.");
       return;
     }
+    if (newAdminEmail.trim().toLowerCase() !== repeatEmail.trim().toLowerCase()) {
+      toast.error("The two email addresses do not match.");
+      return;
+    }
     setUpdatingEmail(true);
     try {
       const res = await fetch("/api/admin-email", {
@@ -102,6 +107,7 @@ export default function ProfilePage() {
       toast.success("Email updated. Please sign in with your new email.");
       setEmailPassword("");
       setNewAdminEmail("");
+      setRepeatEmail("");
       await signOut({ callbackUrl: "/login" });
     } finally {
       setUpdatingEmail(false);
@@ -215,6 +221,24 @@ export default function ProfilePage() {
                     placeholder="Enter a new admin email"
                     disabled={updatingEmail}
                   />
+                </div>
+                <div>
+                  <label htmlFor="repeatEmail" className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
+                    New admin email again
+                  </label>
+                  <input
+                    id="repeatEmail"
+                    type="email"
+                    value={repeatEmail}
+                    onChange={(e) => setRepeatEmail(e.target.value)}
+                    className={inputClass}
+                    placeholder="Type it once more"
+                    disabled={updatingEmail}
+                    required
+                  />
+                  <p className="text-xs text-muted dark:text-white/50 mt-1">
+                    Check it carefully: whoever owns this address can also sign in with Google as the admin.
+                  </p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">

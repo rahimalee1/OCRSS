@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/app/api/auth/auth-options";
 import { getAdminStatus } from "@/app/lib/admin-session";
+import { safePath } from "@/lib/safe-path";
 import LoginClient from "./LoginClient";
 
 const TRY_AGAIN = "Sign-in did not finish. Please try again.";
@@ -10,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   Expired: "The admin email or password was changed. Please sign in again.",
   SessionRequired: "Please sign in to continue.",
   AccessDenied: "Google did not give access. Please try again or use email.",
+  TooManyTries: "Too many wrong passwords. Please wait 15 minutes and try again.",
   Unavailable: "Sign-in could not be checked just now. Please try again in a minute.",
 };
 
@@ -19,8 +21,7 @@ export default async function LoginPage({
   searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
   const { callbackUrl, error } = await searchParams;
-  // Only pages of this site: "/about" is fine, "//elsewhere.com" is not.
-  const next = callbackUrl && /^\/(?![/\\])/.test(callbackUrl) ? callbackUrl : null;
+  const next = safePath(callbackUrl);
 
   if (!error && (await getServerSession(authOptions))?.user) {
     redirect(next ?? ((await getAdminStatus()) === "admin" ? "/admin" : "/profile"));
