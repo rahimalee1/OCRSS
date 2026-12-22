@@ -5,10 +5,10 @@ import { sendNotice, type Notice } from "./notice";
 const MAX_BODY = 100_000;
 const MAX_FIELD = 5_000;
 // Generous, because people at the society's office or a library share one address.
-const SENDS = 15;
+const SENDS = 40;
 const SENDS_MS = 60 * 60_000;
 
-export const isEmail = (text: string) => text.length <= 254 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(text);
+export const isEmail = (text: string) => text.length <= 254 && /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(text);
 
 /** A value from a form as trimmed text. Anything that is not plain text counts as empty. */
 export const asText = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -23,9 +23,6 @@ export function formRoute(options: {
   notice: (field: (name: string) => string) => Notice;
 }) {
   return async function POST(request: Request) {
-    if (!allow(`form:${options.name}:${visitor(request.headers)}`, SENDS, SENDS_MS)) {
-      return refuse("This form was sent many times from your connection. Please try again in an hour, or call us.", 429);
-    }
     let body: Record<string, unknown>;
     try {
       const text = await request.text();
@@ -41,6 +38,9 @@ export function formRoute(options: {
     }
     if (options.required.some((name) => !field(name))) return refuse(options.missing, 400);
     if (!isEmail(field("email"))) return refuse("Please check your email address.", 400);
+    if (!allow(`form:${options.name}:${visitor(request.headers)}`, SENDS, SENDS_MS)) {
+      return refuse("This form was sent many times from your connection. Please try again in an hour, or call us.", 429);
+    }
     try {
       await sendNotice(options.notice(field));
       return NextResponse.json({ ok: true });

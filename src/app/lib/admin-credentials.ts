@@ -16,8 +16,8 @@ const FILE = "config/admin-account";
 const CACHE_MS = 30_000;
 const TRIES = 10;
 const TRIES_MS = 15 * 60_000;
-/** Cloudinary allows a limited number of reads an hour. Sign-in tries may use up to this many. */
-const FRESH_READS_PER_HOUR = 120;
+/** Cloudinary allows a limited number of reads an hour. This many are left to each kind of public request. */
+const FRESH_READS_PER_HOUR = 60;
 
 export interface AdminCredentials {
   email: string;
@@ -70,6 +70,9 @@ export async function getAdminCredentials({ fresh = false } = {}): Promise<Admin
   return value;
 }
 
+/** Whether a request from someone who may not be the admin may still cause a read from Cloudinary. */
+export const mayReadFresh = (reason: string) => allow(`fresh-reads:${reason}`, FRESH_READS_PER_HOUR, 60 * 60_000);
+
 /** Shown when a visitor gave the wrong password too often. */
 export class TooManyTries extends Error {}
 /** The account was changed by someone else after the password was checked. */
@@ -114,9 +117,11 @@ async function matches(creds: AdminCredentials, password: string): Promise<boole
  * `who` is the visitor's address. Throws TooManyTries after too many wrong passwords from there.
  */
 async function check(password: string, who: string, email?: string): Promise<AdminCredentials | null> {
+  // A request can carry anything, not only text.
+  if (typeof password !== "string" || (email !== undefined && typeof email !== "string")) return null;
   const tries = `password:${who}`;
   if (!allow(tries, TRIES, TRIES_MS)) throw new TooManyTries("Too many tries.");
-  const creds = await getAdminCredentials({ fresh: allow("fresh-reads", FRESH_READS_PER_HOUR, 60 * 60_000) });
+  const creds = await getAdminCredentials({ fresh: mayReadFresh("sign-in") });
   // The password is always checked, so the time taken does not tell whether the email is right.
   const ok = await matches(creds, password);
   if (!ok || (email !== undefined && normalEmail(email) !== normalEmail(creds.email))) return null;

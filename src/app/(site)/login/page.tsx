@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   Expired: "The admin email or password was changed. Please sign in again.",
   SessionRequired: "Please sign in to continue.",
   AccessDenied: "Google did not give access. Please try again or use email.",
+  SignInAgain: "It has been a while. Please sign in again.",
   TooManyTries: "Too many wrong passwords. Please wait 15 minutes and try again.",
   Unavailable: "Sign-in could not be checked just now. Please try again in a minute.",
 };

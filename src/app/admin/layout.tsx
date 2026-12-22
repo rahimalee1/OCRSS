@@ -11,7 +11,7 @@ async function AdminLayout({
 }) {
   const status = await getAdminStatus();
   if (status !== "admin") {
-    const error = { "signed-out": "", expired: "Expired", "not-admin": "NotAdmin", unavailable: "Unavailable" }[status];
+    const error = { "signed-out": "", "too-old": "SignInAgain", expired: "Expired", "not-admin": "NotAdmin", unavailable: "Unavailable" }[status];
     redirect(`/login?callbackUrl=/admin${error && `&error=${error}`}`);
   }
 

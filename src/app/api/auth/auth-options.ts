@@ -1,7 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { TooManyTries, adminStamp, checkAdminLogin, getAdminCredentials, normalEmail } from "@/app/lib/admin-credentials";
+import { TooManyTries, adminStamp, checkAdminLogin, getAdminCredentials, mayReadFresh, normalEmail } from "@/app/lib/admin-credentials";
 import { visitor } from "@/app/lib/limit";
 
 /** Everyone signs in again after this long, however often they visit. */
@@ -10,13 +10,8 @@ export const SESSION_SECONDS = 7 * 24 * 60 * 60;
 /** The admin's stamp when Google confirms this is the admin's email, otherwise "". */
 async function googleStamp(email?: string | null, verified?: boolean): Promise<string> {
   if (!email || verified !== true) return "";
-  try {
-    const admin = await getAdminCredentials();
-    return normalEmail(email) === normalEmail(admin.email) ? adminStamp(admin) : "";
-  } catch (err) {
-    console.error("Admin account could not be read during Google sign-in:", err);
-    return "";
-  }
+  const admin = await getAdminCredentials({ fresh: mayReadFresh("google") });
+  return normalEmail(email) === normalEmail(admin.email) ? adminStamp(admin) : "";
 }
 
 // Avoid NEXTAUTH_URL warning in development
@@ -54,17 +49,26 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt", maxAge: SESSION_SECONDS },
   callbacks: {
-    async jwt({ token, user, account, profile }) {
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "google") return true;
+      try {
+        const verified = (profile as { email_verified?: boolean } | undefined)?.email_verified;
+        Object.assign(user, { stamp: await googleStamp(profile?.email, verified) });
+        return true;
+      } catch (err) {
+        // Better to ask for another try than to remember the admin as an ordinary visitor.
+        console.error("Admin account could not be read during Google sign-in:", err);
+        return "/login?error=Unavailable";
+      }
+    },
+    async jwt({ token, user, account }) {
       if (user) {
         token.email = user.email;
         token.name = user.name;
         token.picture = user.image;
         token.provider = account?.provider ?? "credentials";
         token.signedInAt = Date.now();
-        token.stamp =
-          token.provider === "credentials"
-            ? (user as { stamp?: string }).stamp
-            : await googleStamp(profile?.email, (profile as { email_verified?: boolean } | undefined)?.email_verified);
+        token.stamp = (user as { stamp?: string }).stamp ?? "";
       }
       return token;
     },

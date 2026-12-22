@@ -12,9 +12,6 @@ const MIN_CENTS = 50;
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
-  if (!allow(`checkout:${visitor(request.headers)}`, 15, 60 * 60_000)) {
-    return refuse("The payment page was opened many times from your connection. Please try again in an hour.", 429);
-  }
   const body = await request.json().catch(() => null);
   const firstName = asText(body?.firstName).slice(0, 100);
   const lastName = asText(body?.lastName).slice(0, 100);
@@ -25,6 +22,11 @@ export async function POST(request: Request) {
   const cents = toCents(body.amount);
   if (cents === null) return refuse("Please enter the amount as a number, for example 25 or 25.50.", 400);
   if (cents < MIN_CENTS) return refuse("The smallest donation is $0.50 CAD.", 400);
+
+  // High, because everyone at a fundraising event may share one address.
+  if (!allow(`checkout:${visitor(request.headers)}`, 100, 60 * 60_000)) {
+    return refuse("The payment page was opened many times from your connection. Please try again in an hour.", 429);
+  }
 
   try {
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";

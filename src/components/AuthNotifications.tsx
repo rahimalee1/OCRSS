@@ -1,5 +1,6 @@
 "use client";
 
+import { safePath } from "@/lib/safe-path";
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -37,7 +38,7 @@ export function AuthNotifications() {
     if (signedIn) next.delete("signed_in");
     if (signedOut) next.delete("signed_out");
     const q = next.toString();
-    router.replace(q ? `${pathname}?${q}` : pathname);
+    router.replace(safePath(q ? `${pathname}?${q}` : pathname) ?? "/");
   }, [pathname, searchParams, router, status]);
 
   return null;

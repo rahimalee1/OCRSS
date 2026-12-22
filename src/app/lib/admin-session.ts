@@ -7,11 +7,12 @@ import {
   adminStamp,
   checkAdminPassword,
   getAdminCredentials,
+  mayReadFresh,
   type AdminCredentials,
 } from "./admin-credentials";
 import { visitor } from "./limit";
 
-export type AdminStatus = "signed-out" | "expired" | "not-admin" | "unavailable" | "admin";
+export type AdminStatus = "signed-out" | "too-old" | "expired" | "not-admin" | "unavailable" | "admin";
 
 /** What the sign-in cookie says. This stays on the server: the browser never gets the stamp. */
 const serverOptions = {
@@ -28,10 +29,15 @@ export async function getAdminStatus({ fresh = false } = {}): Promise<AdminStatu
     | { email?: string; stamp?: string; signedInAt?: number }
     | undefined;
   if (!token?.email) return "signed-out";
-  if (token.stamp === undefined || Date.now() - (token.signedInAt ?? 0) > SESSION_SECONDS * 1000) return "expired";
+  if (token.stamp === undefined || Date.now() - (token.signedInAt ?? 0) > SESSION_SECONDS * 1000) return "too-old";
   if (!token.stamp) return "not-admin";
   try {
-    return token.stamp === adminStamp(await getAdminCredentials({ fresh })) ? "admin" : "expired";
+    let admin = await getAdminCredentials();
+    // Another server may have just saved a change, so a sign-in is not refused on a remembered copy.
+    if (token.stamp === adminStamp(admin) ? fresh : mayReadFresh("recheck")) {
+      admin = await getAdminCredentials({ fresh: true });
+    }
+    return token.stamp === adminStamp(admin) ? "admin" : "expired";
   } catch (err) {
     console.error("Admin account could not be read:", err);
     return "unavailable";

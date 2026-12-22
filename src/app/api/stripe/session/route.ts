@@ -64,7 +64,7 @@ async function tellStaff(session: Stripe.Checkout.Session) {
 export async function GET(request: Request) {
   const sessionId = new URL(request.url).searchParams.get("session_id") ?? "";
   if (!/^cs_(live|test)_\w{10,200}$/.test(sessionId)) return refuse("This donation could not be found.", 400);
-  if (!allow(`donation:${visitor(request.headers)}`, 30, 60 * 60_000)) {
+  if (!allow(`donation:${visitor(request.headers)}`, 300, 60 * 60_000)) {
     return refuse("Too many requests. Please try again later.", 429);
   }
 
