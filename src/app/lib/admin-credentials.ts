@@ -122,6 +122,24 @@ export function adminStamp(creds: AdminCredentials): string {
     .digest("base64url");
 }
 
+const CODE_MS = 15 * 60_000;
+
+/**
+ * The code that proves someone can read mail at `email`. Nothing is stored: it follows from the
+ * account and the time, so it stops working once the account changes or after 15 to 30 minutes.
+ */
+export function emailCode(admin: AdminCredentials, email: string, now = Date.now()): string {
+  const bytes = createHmac("sha256", key())
+    .update(JSON.stringify(["email-code", normalEmail(email), adminStamp(admin), Math.floor(now / CODE_MS)]))
+    .digest();
+  return String(bytes.readUInt32BE(0) % 100_000_000).padStart(8, "0");
+}
+
+export function isEmailCode(admin: AdminCredentials, email: string, code: string): boolean {
+  const now = Date.now();
+  return [now, now - CODE_MS].some((t) => timingSafeEqual(digest(code), digest(emailCode(admin, email, t))));
+}
+
 /** Saves a change, unless the account is no longer the one that `checked` was read from. */
 async function update(checked: AdminCredentials, change: Partial<AdminCredentials>) {
   const current = await getAdminCredentials({ fresh: true });

@@ -20,7 +20,8 @@ export default function ProfilePage() {
 
   const [emailPassword, setEmailPassword] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [repeatEmail, setRepeatEmail] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [updatingEmail, setUpdatingEmail] = useState(false);
 
   const [avatarPassword, setAvatarPassword] = useState("");
@@ -82,14 +83,10 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAdminEmailUpdate = async (e: React.FormEvent) => {
+  const handleAdminEmailUpdate = async (e: React.SyntheticEvent, sendAgain = false) => {
     e.preventDefault();
     if (!newAdminEmail.trim()) {
       toast.error("Please enter a new email address.");
-      return;
-    }
-    if (newAdminEmail.trim().toLowerCase() !== repeatEmail.trim().toLowerCase()) {
-      toast.error("The two email addresses do not match.");
       return;
     }
     setUpdatingEmail(true);
@@ -97,17 +94,24 @@ export default function ProfilePage() {
       const res = await fetch("/api/admin-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword: emailPassword, newEmail: newAdminEmail }),
+        body: JSON.stringify({ currentPassword: emailPassword, newEmail: newAdminEmail, code: codeSent && !sendAgain ? emailCode : undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "Failed to update admin email.");
         return;
       }
+      if (data.codeSent) {
+        setCodeSent(true);
+        setEmailCode("");
+        toast.success("We sent a code to the new address.");
+        return;
+      }
       toast.success("Email updated. Please sign in with your new email.");
       setEmailPassword("");
       setNewAdminEmail("");
-      setRepeatEmail("");
+      setEmailCode("");
+      setCodeSent(false);
       await signOut({ callbackUrl: "/login" });
     } finally {
       setUpdatingEmail(false);
@@ -207,7 +211,7 @@ export default function ProfilePage() {
             <div className="grid gap-6">
               <form onSubmit={handleAdminEmailUpdate} className="space-y-3 max-w-sm">
                 <p className="text-sm text-muted dark:text-white/60">
-                  Change the admin email used for manual login and admin access.
+                  Change the admin email used to sign in. We send a code to the new address first, because whoever reads it can sign in as the admin.
                 </p>
                 <div>
                   <label className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
@@ -216,29 +220,15 @@ export default function ProfilePage() {
                   <input
                     type="email"
                     value={newAdminEmail}
-                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    onChange={(e) => {
+                      setNewAdminEmail(e.target.value);
+                      setCodeSent(false);
+                      setEmailCode("");
+                    }}
                     className={inputClass}
                     placeholder="Enter a new admin email"
                     disabled={updatingEmail}
                   />
-                </div>
-                <div>
-                  <label htmlFor="repeatEmail" className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
-                    New admin email again
-                  </label>
-                  <input
-                    id="repeatEmail"
-                    type="email"
-                    value={repeatEmail}
-                    onChange={(e) => setRepeatEmail(e.target.value)}
-                    className={inputClass}
-                    placeholder="Type it once more"
-                    disabled={updatingEmail}
-                    required
-                  />
-                  <p className="text-xs text-muted dark:text-white/50 mt-1">
-                    Check it carefully: whoever owns this address can also sign in with Google as the admin.
-                  </p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
@@ -254,12 +244,37 @@ export default function ProfilePage() {
                     required
                   />
                 </div>
+                {codeSent && (
+                  <div>
+                    <label htmlFor="emailCode" className="block text-sm font-medium text-midnight_text dark:text-white mb-1.5">
+                      Code from the email
+                    </label>
+                    <input
+                      id="emailCode"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={emailCode}
+                      onChange={(e) => setEmailCode(e.target.value)}
+                      className={inputClass}
+                      placeholder="8 digits"
+                      disabled={updatingEmail}
+                      autoFocus
+                      required
+                    />
+                    <p className="text-xs text-muted dark:text-white/50 mt-1">
+                      Sent to {newAdminEmail.trim()}. It works for 15 minutes.{" "}
+                      <button type="button" className="text-primary underline" disabled={updatingEmail} onClick={(e) => handleAdminEmailUpdate(e, true)}>
+                        Send a new code
+                      </button>
+                    </p>
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={updatingEmail}
                   className="rounded-lg bg-primary text-white font-semibold px-5 py-2.5 hover:bg-darkprimary disabled:opacity-50 transition-colors"
                 >
-                  {updatingEmail ? "Updating…" : "Update admin email"}
+                  {updatingEmail ? "One moment…" : codeSent ? "Confirm new email" : "Send a code to the new email"}
                 </button>
               </form>
 

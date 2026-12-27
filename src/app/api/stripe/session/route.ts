@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { fromCents } from "@/app/lib/donation";
@@ -13,20 +14,58 @@ const refuse = (error: string, status: number) => NextResponse.json({ error }, {
 /** Payments this server has already emailed about. */
 const told = new Set<string>();
 const TOLD = "staff_emailed";
+/** "2:1766000000000" means the second try to email staff began then. "2:0" means it failed. */
+const TRY = "staff_email_try";
+const TRY_MS = 2 * 60_000;
+
+type Claim = "done" | "busy" | "mine" | "unknown";
+
+/**
+ * Lets one server at a time email staff about a payment. Stripe refuses a second, different request
+ * with the same idempotency key, so of two servers that ask together only one gets the try.
+ */
+async function claim(payment: string): Promise<{ state: Claim; count: number }> {
+  let count = 1;
+  try {
+    const { metadata } = await stripe.paymentIntents.retrieve(payment);
+    if (metadata?.[TOLD]) return { state: "done", count };
+    const [last, began] = (metadata?.[TRY] ?? "0:0").split(":").map(Number);
+    if (Date.now() - began < TRY_MS) return { state: "busy", count };
+    count = last + 1;
+    await stripe.paymentIntents.update(
+      payment,
+      { metadata: { [TRY]: `${count}:${Date.now()}:${randomUUID()}` } },
+      { idempotencyKey: `staff-email-${payment}-${count}` },
+    );
+    return { state: "mine", count };
+  } catch (err) {
+    // 409: the other server's request is still being handled.
+    if (err instanceof Stripe.errors.StripeError && (err.type === "StripeIdempotencyError" || err.statusCode === 409)) {
+      return { state: "busy", count };
+    }
+    // A second email is better than none.
+    console.error("Could not check whether staff were emailed", err);
+    return { state: "unknown", count };
+  }
+}
 
 /** Emails staff once per payment. The note on the Stripe payment lets every server know it was done. */
 async function tellStaff(session: Stripe.Checkout.Session) {
   if (told.has(session.id)) return;
   told.add(session.id);
   const payment = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
-  try {
-    if (payment) {
-      const { metadata } = await stripe.paymentIntents.retrieve(payment);
-      if (metadata?.[TOLD]) return;
-    }
-  } catch (err) {
-    console.error("Could not check whether staff were emailed", err);
+  const { state, count } = payment ? await claim(payment) : { state: "unknown", count: 1 };
+  if (state === "done") return;
+  if (state === "busy") {
+    // Look again next time, in case the other server did not manage it.
+    told.delete(session.id);
+    return;
   }
+  const note = (metadata: Record<string, string>) =>
+    payment &&
+    stripe.paymentIntents
+      .update(payment, { metadata })
+      .catch((err) => console.error("Could not note whether staff were emailed", err));
   const { firstName, lastName, email, anonymous } = session.metadata ?? {};
   try {
     await sendNotice({
@@ -52,13 +91,10 @@ async function tellStaff(session: Stripe.Checkout.Session) {
   } catch (err) {
     told.delete(session.id);
     console.error("Failed to send donation notification email", err);
+    await note({ [TRY]: `${count}:0` });
     return;
   }
-  if (payment) {
-    await stripe.paymentIntents
-      .update(payment, { metadata: { [TOLD]: "yes" } })
-      .catch((err) => console.error("Could not note that staff were emailed", err));
-  }
+  await note({ [TOLD]: "yes" });
 }
 
 export async function GET(request: Request) {
